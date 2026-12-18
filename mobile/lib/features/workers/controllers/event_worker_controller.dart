@@ -1,0 +1,467 @@
+
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
+
+import '../../../core/errors/app_error.dart';
+import '../../../core/errors/error_handler.dart';
+import '../../../core/network/api_exception.dart';
+import '../models/worker.dart';
+import '../services/worker_service_contract.dart';
+
+/// Preserves the original payment details for safe retries.
+class PendingWorkerPayment {
+  const PendingWorkerPayment({
+    required this.assignmentId,
+    required this.amount,
+    required this.paymentDate,
+    required this.paymentMethod,
+    required this.requestId,
+    this.paymentReference,
+  });
+
+  final int assignmentId;
+  final String amount;
+  final String paymentDate;
+  final WorkerPaymentMethod paymentMethod;
+  final String requestId;
+  final String? paymentReference;
+}
+
+class EventWorkerController extends ChangeNotifier {
+  EventWorkerController({
+    required this.eventId,
+    required this.service,
+    String Function()? requestIdFactory,
+  }) : _requestIdFactory = requestIdFactory ?? _generateRequestId,
+       _summary = EventWorkerSummary.empty(eventId);
+
+  final int eventId;
+  final WorkerServiceContract service;
+  final String Function() _requestIdFactory;
+
+  EventWorkerSummary _summary;
+
+  AppError? _error;
+
+  bool _isLoading = false;
+  bool _isMutating = false;
+  bool _isLoadingPayments = false;
+  bool _isDisposed = false;
+  bool _hasLoaded = false;
+  bool _isStale = false;
+
+  List<WorkerPayment> _payments = const [];
+
+  int? _paymentAssignmentId;
+
+  PendingWorkerPayment? _pendingPayment;
+
+  EventWorkerSummary get summary => _summary;
+
+  List<EventWorker> get workers =>
+      List.unmodifiable(_summary.workers);
+
+  List<WorkerPayment> get payments =>
+      List.unmodifiable(_payments);
+
+  int? get paymentAssignmentId => _paymentAssignmentId;
+
+  AppError? get error => _error;
+
+  bool get isLoading => _isLoading;
+  bool get isMutating => _isMutating;
+  bool get isLoadingPayments => _isLoadingPayments;
+  bool get hasLoaded => _hasLoaded;
+  bool get isStale => _isStale;
+
+  bool get isBusy =>
+      _isLoading || _isMutating || _isLoadingPayments;
+
+  bool get isEmpty => _summary.workers.isEmpty;
+
+  int get totalWorkers => _summary.totalWorkers;
+
+  String get totalAgreedWages => _summary.totalAgreedWages;
+
+  String get totalEarnedWages => _summary.totalEarnedWages;
+
+  String get totalPaid => _summary.totalPaid;
+
+  String get totalPending => _summary.totalPending;
+
+  PendingWorkerPayment? get pendingPayment =>
+      _pendingPayment;
+
+  bool get hasPendingPayment => _pendingPayment != null;
+
+  /// Load the event wage summary from the backend.
+  Future<void> load() async {
+    if (_isDisposed || isBusy) {
+      return;
+    }
+
+    _isLoading = true;
+    _error = null;
+    _notify();
+
+    try {
+      final summary = await service.getEventWorkers(eventId);
+
+      if (!_isDisposed) {
+        _applySummary(summary);
+      }
+    } on ApiException catch (exception) {
+      if (!_isDisposed) {
+        _error = ErrorHandler.fromApiException(exception);
+        _isStale = true;
+      }
+    } finally {
+      if (!_isDisposed) {
+        _isLoading = false;
+        _notify();
+      }
+    }
+  }
+
+  Future<void> refresh() => load();
+
+  Future<void> retry() => load();
+
+  /// Find a worker assignment in the current event.
+  EventWorker? findAssignment(int assignmentId) {
+    for (final worker in _summary.workers) {
+      if (worker.id == assignmentId) {
+        return worker;
+      }
+    }
+
+    return null;
+  }
+
+  bool isWorkerAssigned(int workerId) {
+    return _summary.workers.any(
+      (worker) => worker.workerId == workerId,
+    );
+  }
+
+  /// Assign an existing worker to this event.
+  Future<EventWorker?> assignWorker({
+    required int workerId,
+    required String workRole,
+    required String agreedWage,
+    String? notes,
+  }) async {
+    if (hasPendingPayment) {
+      return null;
+    }
+
+    return _runMutation(
+      () => service.assignWorker(
+        eventId: eventId,
+        workerId: workerId,
+        workRole: workRole,
+        agreedWage: agreedWage,
+        notes: notes,
+      ),
+    );
+  }
+
+  /// Update assignment details and earned wages.
+  Future<EventWorker?> updateEventWorker({
+    required int assignmentId,
+    required String workRole,
+    required String agreedWage,
+    required String? earnedWage,
+    String? notes,
+  }) async {
+    if (hasPendingPayment ||
+        findAssignment(assignmentId) == null) {
+      return null;
+    }
+
+    return _runMutation(
+      () => service.updateEventWorker(
+        assignmentId: assignmentId,
+        workRole: workRole,
+        agreedWage: agreedWage,
+        earnedWage: earnedWage,
+        notes: notes,
+      ),
+    );
+  }
+
+  /// Confirm earned wages while preserving assignment details.
+  Future<EventWorker?> confirmWages({
+    required int assignmentId,
+    required String earnedWage,
+  }) async {
+    if (isStale) {
+      return null;
+    }
+
+    final assignment = findAssignment(assignmentId);
+
+    if (assignment == null) {
+      return null;
+    }
+
+    return updateEventWorker(
+      assignmentId: assignmentId,
+      workRole: assignment.workRole,
+      agreedWage: assignment.agreedWage,
+      earnedWage: earnedWage,
+      notes: assignment.notes,
+    );
+  }
+
+  /// Retrieve payment history for a worker assignment.
+  Future<List<WorkerPayment>?> loadPayments(
+    int assignmentId,
+  ) async {
+    if (_isDisposed ||
+        isBusy ||
+        findAssignment(assignmentId) == null) {
+      return null;
+    }
+
+    _isLoadingPayments = true;
+    _paymentAssignmentId = assignmentId;
+    _payments = const [];
+    _error = null;
+
+    _notify();
+
+    try {
+      final payments = await service.getPayments(
+        assignmentId,
+      );
+
+      if (!_isDisposed) {
+        _payments = List.unmodifiable(payments);
+      }
+
+      return payments;
+    } on ApiException catch (exception) {
+      if (!_isDisposed) {
+        _error = ErrorHandler.fromApiException(exception);
+      }
+
+      return null;
+    } finally {
+      if (!_isDisposed) {
+        _isLoadingPayments = false;
+        _notify();
+      }
+    }
+  }
+
+  /// Start a new wage payment.
+  ///
+  /// A new payment cannot be submitted while an earlier
+  /// payment has an unresolved outcome.
+  Future<WorkerPayment?> recordPayment({
+    required int assignmentId,
+    required String amount,
+    required String paymentDate,
+    required WorkerPaymentMethod paymentMethod,
+    String? paymentReference,
+  }) async {
+    if (_isDisposed ||
+        isBusy ||
+        hasPendingPayment ||
+        !_hasLoaded ||
+        _isStale) {
+      return null;
+    }
+
+    final assignment = findAssignment(assignmentId);
+
+    if (assignment == null || !assignment.canRecordPayment) {
+      return null;
+    }
+
+    final payment = PendingWorkerPayment(
+      assignmentId: assignmentId,
+      amount: amount.trim(),
+      paymentDate: paymentDate.trim(),
+      paymentMethod: paymentMethod,
+      requestId: _requestIdFactory(),
+      paymentReference: paymentReference?.trim(),
+    );
+
+    return _runMutation(() async {
+      _pendingPayment = payment;
+
+      return _submitPayment(
+        payment,
+        isRetry: false,
+      );
+    });
+  }
+
+  /// Retry an unresolved payment using the original UUID
+  /// and unchanged payment details.
+  Future<WorkerPayment?> retryPendingPayment() async {
+    final payment = _pendingPayment;
+
+    if (payment == null || _isDisposed || isBusy) {
+      return null;
+    }
+
+    return _runMutation(
+      () => _submitPayment(
+        payment,
+        isRetry: true,
+      ),
+    );
+  }
+
+  Future<WorkerPayment> _submitPayment(
+    PendingWorkerPayment payment, {
+    required bool isRetry,
+  }) async {
+    // Payment history may change after this operation.
+    _payments = const [];
+    _paymentAssignmentId = null;
+
+    try {
+      final result = await service.recordPayment(
+        assignmentId: payment.assignmentId,
+        amount: payment.amount,
+        paymentDate: payment.paymentDate,
+        paymentMethod: payment.paymentMethod,
+        requestId: payment.requestId,
+        paymentReference: payment.paymentReference,
+      );
+
+      _pendingPayment = null;
+
+      return result;
+    } on ApiException catch (exception) {
+      final status = exception.statusCode;
+
+      // A definitive rejection of the initial request
+      // permits the user to correct the payment details.
+      final definitiveRejection =
+          status == 400 ||
+          status == 401 ||
+          status == 403 ||
+          status == 404 ||
+          status == 409 ||
+          status == 422;
+
+      if (!isRetry && definitiveRejection) {
+        _pendingPayment = null;
+      }
+
+      // Preserve the original request after uncertain
+      // outcomes such as timeouts or connection failures.
+      rethrow;
+    }
+  }
+
+  /// Execute a mutation and refresh authoritative totals.
+  Future<T?> _runMutation<T>(
+    Future<T> Function() operation,
+  ) async {
+    if (_isDisposed || isBusy) {
+      return null;
+    }
+
+    _isMutating = true;
+    _error = null;
+
+    _notify();
+
+    try {
+      final result = await operation();
+
+      if (_isDisposed) {
+        return result;
+      }
+
+      try {
+        final summary = await service.getEventWorkers(
+          eventId,
+        );
+
+        if (!_isDisposed) {
+          _applySummary(summary);
+        }
+      } on ApiException catch (exception) {
+        if (!_isDisposed) {
+          _error = ErrorHandler.fromApiException(exception);
+          _isStale = true;
+        }
+      }
+
+      // The write succeeded even if refreshing failed.
+      return result;
+    } on ApiException catch (exception) {
+      if (!_isDisposed) {
+        _error = ErrorHandler.fromApiException(exception);
+        _isStale = true;
+      }
+
+      return null;
+    } finally {
+      if (!_isDisposed) {
+        _isMutating = false;
+        _notify();
+      }
+    }
+  }
+
+  void _applySummary(EventWorkerSummary summary) {
+    _summary = summary;
+    _hasLoaded = true;
+    _isStale = false;
+  }
+
+  void clearError() {
+    if (_isDisposed || _error == null) {
+      return;
+    }
+
+    _error = null;
+    _notify();
+  }
+
+  void _notify() {
+    if (!_isDisposed) {
+      notifyListeners();
+    }
+  }
+
+  /// Generate a cryptographically random UUID version 4.
+  static String _generateRequestId() {
+    final random = Random.secure();
+
+    final bytes = List<int>.generate(
+      16,
+      (_) => random.nextInt(256),
+    );
+
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+
+    final hex = bytes
+        .map(
+          (byte) => byte.toRadixString(16).padLeft(2, '0'),
+        )
+        .join();
+
+    return '${hex.substring(0, 8)}-'
+        '${hex.substring(8, 12)}-'
+        '${hex.substring(12, 16)}-'
+        '${hex.substring(16, 20)}-'
+        '${hex.substring(20, 32)}';
+  }
+
+  @override
+  void dispose() {
+    _isDisposed = true;
+    super.dispose();
+  }
+}

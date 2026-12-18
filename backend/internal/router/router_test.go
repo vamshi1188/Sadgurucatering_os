@@ -9,9 +9,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/vamshi1188/Sadgurucatering_os/backend/internal/auth"
 	"github.com/vamshi1188/Sadgurucatering_os/backend/internal/events"
 	"github.com/vamshi1188/Sadgurucatering_os/backend/internal/finance"
+	"github.com/vamshi1188/Sadgurucatering_os/backend/internal/workers"
 	"golang.org/x/crypto/bcrypt"
 
 	appErrors "github.com/vamshi1188/Sadgurucatering_os/backend/internal/errors"
@@ -438,6 +440,107 @@ func TestEventsUpdateStatusDynamicPatchRoute(t *testing.T) {
 			http.StatusUnauthorized,
 			rec.Code,
 		)
+	}
+}
+
+func TestEventWorkersRouteUsesWorkerHandlerBeforeEventRoutes(t *testing.T) {
+	db, mock, err := sqlmock.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+
+	authHandler, _ := newRouterAuthHandler(t, "owner")
+	workerHandler := workers.NewHandler(
+		workers.NewService(workers.NewRepository(db)),
+		auth.CurrentUserIdentity,
+	)
+	handler := NewWithWorkers(
+		authHandler,
+		events.NewHandler(nil),
+		nil,
+		nil,
+		nil,
+		workerHandler,
+	)
+
+	login := httptest.NewRecorder()
+	handler.ServeHTTP(login, httptest.NewRequest(
+		http.MethodPost,
+		"/api/v1/auth/login",
+		strings.NewReader(`{"username":"owner","password":"test-password"}`),
+	))
+	var loginBody struct {
+		Data struct {
+			Token string `json:"token"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(login.Body.Bytes(), &loginBody); err != nil || loginBody.Data.Token == "" {
+		t.Fatalf("login did not return bearer token: %s", login.Body)
+	}
+
+	mock.ExpectBegin()
+	mock.ExpectQuery("SELECT EXISTS").
+		WithArgs(int64(123)).
+		WillReturnRows(sqlmock.NewRows([]string{"exists"}).AddRow(true))
+	mock.ExpectQuery("WITH assignments AS").
+		WithArgs(int64(123)).
+		WillReturnRows(sqlmock.NewRows([]string{
+			"total_workers",
+			"total_agreed_wages",
+			"total_earned_wages",
+			"total_paid",
+			"total_pending",
+			"unconfirmed_workers",
+			"unpaid_workers",
+			"partially_paid_workers",
+			"fully_paid_workers",
+		}).AddRow(0, "0.00", "0.00", "0.00", "0.00", 0, 0, 0, 0))
+	mock.ExpectQuery("SELECT\\s+ew.id").
+		WithArgs(int64(123)).
+		WillReturnRows(sqlmock.NewRows([]string{
+			"id",
+			"event_id",
+			"worker_id",
+			"worker_name",
+			"work_role",
+			"agreed_wage",
+			"earned_wage",
+			"paid_amount",
+			"pending_amount",
+			"payment_status",
+			"notes",
+			"created_at",
+			"updated_at",
+		}))
+	mock.ExpectCommit()
+
+	request := httptest.NewRequest(
+		http.MethodGet,
+		"/api/v1/events/123/workers",
+		nil,
+	)
+	request.Header.Set("Authorization", "Bearer "+loginBody.Data.Token)
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, request)
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("event workers route returned %d: %s", recorder.Code, recorder.Body)
+	}
+
+	var responseBody struct {
+		Data struct {
+			EventID int64 `json:"event_id"`
+			Workers []any `json:"workers"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(recorder.Body.Bytes(), &responseBody); err != nil {
+		t.Fatal(err)
+	}
+	if responseBody.Data.EventID != 123 || responseBody.Data.Workers == nil {
+		t.Fatalf("unexpected event workers response: %+v", responseBody.Data)
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatal(err)
 	}
 }
 

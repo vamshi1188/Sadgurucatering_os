@@ -101,6 +101,46 @@ func performLogin(t *testing.T, handler *Handler) (loginResponse, *httptest.Resp
 	return body.Data, recorder
 }
 
+func TestCurrentUserIdentity(t *testing.T) {
+	tests := []struct {
+		name string
+		user User
+		id   int64
+		role string
+	}{
+		{
+			name: "active user",
+			user: User{ID: 42, Role: "supervisor", Active: true},
+			id:   42,
+			role: "supervisor",
+		},
+		{name: "missing user"},
+		{
+			name: "invalid user ID",
+			user: User{ID: 0, Role: "owner", Active: true},
+		},
+		{
+			name: "inactive user",
+			user: User{ID: 42, Role: "owner"},
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			request := httptest.NewRequest(http.MethodGet, "/", nil)
+			if test.user.ID != 0 || test.user.Role != "" || test.user.Active {
+				ctx := context.WithValue(request.Context(), contextKey{}, test.user)
+				request = request.WithContext(ctx)
+			}
+
+			id, role := CurrentUserIdentity(request)
+			if id != test.id || role != test.role {
+				t.Fatalf("CurrentUserIdentity() = (%d, %q), want (%d, %q)", id, role, test.id, test.role)
+			}
+		})
+	}
+}
+
 func TestLoginReturnsOpaqueBearerTokenWithoutCookie(t *testing.T) {
 	repo := newMemoryRepository("owner")
 	handler := New(repo)

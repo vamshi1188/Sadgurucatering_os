@@ -12,6 +12,7 @@ import (
 	financeReport "github.com/vamshi1188/Sadgurucatering_os/backend/internal/finance/report"
 	"github.com/vamshi1188/Sadgurucatering_os/backend/internal/health"
 	"github.com/vamshi1188/Sadgurucatering_os/backend/internal/response"
+	"github.com/vamshi1188/Sadgurucatering_os/backend/internal/workers"
 )
 
 type Router struct {
@@ -21,6 +22,7 @@ type Router struct {
 	finance       *finance.Handler
 	financeReport *financeReport.Handler
 	dashboard     *dashboard.Handler
+	workers       *workers.Handler
 }
 
 func New(authHandler ...*auth.Handler) http.Handler {
@@ -70,6 +72,24 @@ func NewWithFinanceReport(
 	dashboardHandler *dashboard.Handler,
 	financeReportHandler *financeReport.Handler,
 ) http.Handler {
+	return NewWithWorkers(
+		authHandler,
+		eventHandler,
+		financeHandler,
+		dashboardHandler,
+		financeReportHandler,
+		nil,
+	)
+}
+
+func NewWithWorkers(
+	authHandler *auth.Handler,
+	eventHandler *events.Handler,
+	financeHandler *finance.Handler,
+	dashboardHandler *dashboard.Handler,
+	financeReportHandler *financeReport.Handler,
+	workerHandler *workers.Handler,
+) http.Handler {
 	router := &Router{
 		apiRoutes:     make(map[string]http.Handler),
 		auth:          authHandler,
@@ -77,6 +97,7 @@ func NewWithFinanceReport(
 		finance:       financeHandler,
 		financeReport: financeReportHandler,
 		dashboard:     dashboardHandler,
+		workers:       workerHandler,
 	}
 
 	router.registerV1Routes()
@@ -188,6 +209,21 @@ func (r *Router) ServeHTTP(
 ) {
 	if handler, ok := r.apiRoutes[req.Method+" "+req.URL.Path]; ok {
 		handler.ServeHTTP(w, req)
+		return
+	}
+
+	// Worker routes must be handled before the generic
+	// event routes to avoid incorrect route matching.
+	if workers.IsWorkerPath(req.URL.Path) {
+		if r.auth == nil || r.workers == nil {
+			response.WriteError(
+				w,
+				appErrors.NotFoundError("Resource not found"),
+			)
+			return
+		}
+
+		r.auth.Require(r.workers).ServeHTTP(w, req)
 		return
 	}
 

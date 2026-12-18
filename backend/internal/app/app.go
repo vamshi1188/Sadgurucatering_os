@@ -17,6 +17,7 @@ import (
 	"github.com/vamshi1188/Sadgurucatering_os/backend/internal/middleware"
 	"github.com/vamshi1188/Sadgurucatering_os/backend/internal/migrations"
 	"github.com/vamshi1188/Sadgurucatering_os/backend/internal/router"
+	"github.com/vamshi1188/Sadgurucatering_os/backend/internal/workers"
 )
 
 type App struct {
@@ -32,7 +33,16 @@ func New(cfg config.Config) *App {
 
 	authHandler := auth.New()
 
-	handler := buildHTTPHandler(authHandler, nil, nil, nil, nil, appLogger, cfg.HTTP.FrontendOrigin)
+	handler := buildHTTPHandler(
+		authHandler,
+		nil,
+		nil,
+		nil,
+		nil,
+		nil,
+		appLogger,
+		cfg.HTTP.FrontendOrigin,
+	)
 
 	return &App{
 		Config: cfg,
@@ -52,15 +62,17 @@ func buildHTTPHandler(
 	financeHandler *finance.Handler,
 	dashboardHandler *dashboard.Handler,
 	financeReportHandler *financeReport.Handler,
+	workerHandler *workers.Handler,
 	appLogger *logger.Logger,
 	frontendOrigin string,
 ) http.Handler {
-	handler := router.NewWithFinanceReport(
+	handler := router.NewWithWorkers(
 		authHandler,
 		eventHandler,
 		financeHandler,
 		dashboardHandler,
 		financeReportHandler,
+		workerHandler,
 	)
 
 	return middleware.Chain(
@@ -109,7 +121,9 @@ func (a *App) Run() error {
 		"path", a.Config.Migrations.Path,
 	)
 
+	// Initialize authentication.
 	a.Auth = auth.New(auth.NewRepository(a.DB.SQL))
+
 	if err := a.Auth.Bootstrap(
 		context.Background(),
 		a.Config.Auth.BootstrapOwner.Username,
@@ -119,26 +133,44 @@ func (a *App) Run() error {
 		return fmt.Errorf("bootstrap owner user: %w", err)
 	}
 
+	// Initialize events.
 	eventRepository := events.NewRepository(a.DB.SQL)
 	eventService := events.NewService(eventRepository)
 	eventHandler := events.NewHandler(eventService)
 
+	// Initialize event finance.
 	financeRepository := finance.NewRepository(a.DB.SQL)
 	financeService := finance.NewService(financeRepository)
 	financeHandler := finance.NewHandler(financeService)
+
+	// Initialize dashboard.
 	dashboardRepository := dashboard.NewRepository(a.DB.SQL)
 	dashboardService := dashboard.NewService(dashboardRepository)
 	dashboardHandler := dashboard.NewHandler(dashboardService)
+
+	// Initialize finance reports.
 	financeReportRepository := financeReport.NewRepository(a.DB.SQL)
 	financeReportService := financeReport.NewService(financeReportRepository)
 	financeReportHandler := financeReport.NewHandler(financeReportService)
 
+	// Initialize worker and wage management.
+	workerRepository := workers.NewRepository(a.DB.SQL)
+	workerService := workers.NewService(workerRepository)
+	workerHandler := workers.NewHandler(
+		workerService,
+		auth.CurrentUserIdentity,
+	)
+
+	a.Logger.Info("worker management initialized")
+
+	// Build the application router with all modules.
 	handler := buildHTTPHandler(
 		a.Auth,
 		eventHandler,
 		financeHandler,
 		dashboardHandler,
 		financeReportHandler,
+		workerHandler,
 		a.Logger,
 		a.Config.HTTP.FrontendOrigin,
 	)
