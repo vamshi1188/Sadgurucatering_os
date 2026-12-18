@@ -18,6 +18,14 @@ import '../../expenses/screens/create_expense_screen.dart';
 import '../../expenses/screens/expense_list_screen.dart';
 import '../../profitability/controllers/profitability_controller.dart';
 import '../../profitability/screens/profitability_screen.dart';
+import '../../workers/controllers/worker_controller.dart';
+import '../../workers/controllers/event_worker_controller.dart';
+import '../../workers/models/worker.dart';
+import '../../workers/screens/event_workers_screen.dart';
+import '../../workers/screens/worker_directory_screen.dart';
+import '../../workers/screens/worker_assignment_screen.dart';
+import '../../workers/screens/worker_payment_screen.dart';
+import '../../workers/screens/worker_payment_history_screen.dart';
 
 class EventWorkspaceScreen extends StatefulWidget {
   const EventWorkspaceScreen({
@@ -27,6 +35,7 @@ class EventWorkspaceScreen extends StatefulWidget {
     this.incomeController,
     this.expenseController,
     this.profitabilityController,
+    this.eventWorkerController,
     super.key,
   });
 
@@ -36,6 +45,7 @@ class EventWorkspaceScreen extends StatefulWidget {
   final IncomeController? incomeController;
   final ExpenseController? expenseController;
   final ProfitabilityController? profitabilityController;
+  final EventWorkerController? eventWorkerController;
 
   @override
   State<EventWorkspaceScreen> createState() => _EventWorkspaceScreenState();
@@ -46,11 +56,146 @@ typedef EventDetailsScreen = EventWorkspaceScreen;
 class _EventWorkspaceScreenState extends State<EventWorkspaceScreen> {
   int _selectedModule = 0;
 
+  bool get _canChangeWorkers {
+    final controller = widget.eventWorkerController;
+
+    return widget.canEdit &&
+        controller != null &&
+        controller.hasLoaded &&
+        !controller.isBusy &&
+        !controller.isStale &&
+        !controller.hasPendingPayment;
+  }
+
+  Future<void> _openAssignWorker() async {
+    final controller = widget.eventWorkerController;
+
+    if (controller == null || !_canChangeWorkers) {
+      return;
+    }
+
+    final directoryController = WorkerController(controller.service);
+
+    final worker = await Navigator.of(context).push<Worker>(
+      MaterialPageRoute<Worker>(
+        builder: (context) => WorkerDirectoryScreen(
+          controller: directoryController,
+          canEdit: widget.canEdit,
+          selectionMode: true,
+          excludedWorkerIds: controller.workers
+              .map((worker) => worker.workerId)
+              .toSet(),
+        ),
+      ),
+    );
+
+    if (!mounted ||
+        worker == null ||
+        !_canChangeWorkers ||
+        controller.isWorkerAssigned(worker.id)) {
+      return;
+    }
+
+    final result = await Navigator.of(context).push<EventWorker>(
+      MaterialPageRoute<EventWorker>(
+        builder: (context) => WorkerAssignmentScreen(
+          controller: controller,
+          canEdit: widget.canEdit,
+          worker: worker,
+        ),
+      ),
+    );
+
+    if (mounted && result != null) {
+      _showWorkerMessage('Worker assigned successfully');
+    }
+  }
+
+  Future<void> _openEditWorker(EventWorker assignment) async {
+    final controller = widget.eventWorkerController;
+
+    if (controller == null || !_canChangeWorkers) {
+      return;
+    }
+
+    final currentAssignment = controller.findAssignment(assignment.id);
+
+    if (currentAssignment == null) {
+      return;
+    }
+
+    final result = await Navigator.of(context).push<EventWorker>(
+      MaterialPageRoute<EventWorker>(
+        builder: (context) => WorkerAssignmentScreen(
+          controller: controller,
+          canEdit: widget.canEdit,
+          assignment: currentAssignment,
+        ),
+      ),
+    );
+
+    if (mounted && result != null) {
+      _showWorkerMessage('Worker assignment updated successfully');
+    }
+  }
+
+  Future<void> _openWorkerPayment(EventWorker assignment) async {
+    final controller = widget.eventWorkerController;
+
+    if (controller == null || !_canChangeWorkers) {
+      return;
+    }
+
+    final currentAssignment = controller.findAssignment(assignment.id);
+
+    if (currentAssignment == null || !currentAssignment.canRecordPayment) {
+      return;
+    }
+
+    final payment = await Navigator.of(context).push<WorkerPayment>(
+      MaterialPageRoute<WorkerPayment>(
+        builder: (context) => WorkerPaymentScreen(
+          controller: controller,
+          canEdit: widget.canEdit,
+          assignment: currentAssignment,
+        ),
+      ),
+    );
+
+    if (mounted && payment != null) {
+      _showWorkerMessage('Payment recorded successfully');
+    }
+  }
+
+  Future<void> _openWorkerPayments(EventWorker assignment) async {
+    final controller = widget.eventWorkerController;
+
+    if (controller == null || controller.isBusy) {
+      return;
+    }
+
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (context) => WorkerPaymentHistoryScreen(
+          controller: controller,
+          assignment: assignment,
+        ),
+      ),
+    );
+  }
+
+  void _showWorkerMessage(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
   @override
   void dispose() {
     widget.incomeController?.dispose();
     widget.expenseController?.dispose();
     widget.profitabilityController?.dispose();
+    widget.eventWorkerController?.dispose();
     super.dispose();
   }
 
@@ -133,6 +278,12 @@ class _EventWorkspaceScreenState extends State<EventWorkspaceScreen> {
                   selected: _selectedModule == 3,
                   onTap: () => setState(() => _selectedModule = 3),
                 ),
+                if (widget.eventWorkerController != null)
+                  _WorkspaceTab(
+                    label: 'Workers',
+                    selected: _selectedModule == 4,
+                    onTap: () => setState(() => _selectedModule = 4),
+                  ),
               ],
             ),
           ),
@@ -197,6 +348,17 @@ class _EventWorkspaceScreenState extends State<EventWorkspaceScreen> {
             );
           }
 
+          if (_selectedModule == 4 && widget.eventWorkerController != null) {
+            return EventWorkersScreen(
+              controller: widget.eventWorkerController!,
+              canEdit: widget.canEdit,
+              onAssignWorker: widget.canEdit ? _openAssignWorker : null,
+              onEditAssignment: widget.canEdit ? _openEditWorker : null,
+              onRecordPayment: widget.canEdit ? _openWorkerPayment : null,
+              onViewPayments: _openWorkerPayments,
+            );
+          }
+
           return _WorkspaceModulePlaceholder(
             label: _moduleLabel(l10n),
             description: l10n.workspaceModuleComingSoon,
@@ -215,6 +377,8 @@ class _EventWorkspaceScreenState extends State<EventWorkspaceScreen> {
         return l10n.expenses;
       case 3:
         return l10n.profitability;
+      case 4:
+        return 'Workers';
       default:
         return l10n.eventOverview;
     }
@@ -228,6 +392,8 @@ class _EventWorkspaceScreenState extends State<EventWorkspaceScreen> {
         return Icons.receipt_long_outlined;
       case 3:
         return Icons.insights_outlined;
+      case 4:
+        return Icons.groups_outlined;
       default:
         return Icons.event_note_outlined;
     }

@@ -35,6 +35,15 @@ void main() {
           request.response.statusCode = HttpStatus.ok;
           request.response.write('{"data":{"updated":true}}');
 
+        case '/put':
+          request.response.headers.contentType = ContentType.json;
+          if (request.method == 'PUT') {
+            request.response.statusCode = HttpStatus.ok;
+            request.response.write('{"data":{"updated":true}}');
+          } else {
+            request.response.statusCode = HttpStatus.methodNotAllowed;
+          }
+
         case '/error':
           request.response.headers.contentType = ContentType.json;
           request.response.statusCode = HttpStatus.unauthorized;
@@ -143,6 +152,18 @@ void main() {
     );
 
     expect(response.data['created'], true);
+  });
+
+  test('PUT parses updated response', () async {
+    final client = ApiClient(baseUrl: baseUrl);
+
+    final response = await client.put<Map<String, dynamic>>(
+      '/put',
+      data: {'name': 'Updated'},
+      parser: (data) => Map<String, dynamic>.from(data as Map),
+    );
+
+    expect(response.data['updated'], true);
   });
 
   test('PATCH parses updated response', () async {

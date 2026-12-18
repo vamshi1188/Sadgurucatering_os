@@ -87,6 +87,14 @@ class ApiClient {
     return _request(() => _dio.post<dynamic>(path, data: data), parser);
   }
 
+  Future<ApiResponse<T>> put<T>(
+    String path, {
+    Object? data,
+    T Function(dynamic data)? parser,
+  }) {
+    return _request(() => _dio.put<dynamic>(path, data: data), parser);
+  }
+
   Future<ApiResponse<T>> patch<T>(
     String path, {
     Object? data,

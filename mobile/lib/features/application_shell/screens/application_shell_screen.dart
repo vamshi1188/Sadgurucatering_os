@@ -23,6 +23,8 @@ import '../../expenses/controllers/expense_controller.dart';
 import '../../expenses/services/expense_service.dart';
 import '../../profitability/controllers/profitability_controller.dart';
 import '../../profitability/services/profitability_service.dart';
+import '../../workers/controllers/event_worker_controller.dart';
+import '../../workers/services/worker_service.dart';
 import '../../users/controllers/user_management_controller.dart';
 import '../../users/screens/user_management_screen.dart';
 import '../../users/services/user_management_service.dart';
@@ -107,6 +109,10 @@ class _ApplicationShellScreenState extends State<ApplicationShellScreen> {
           profitabilityController: ProfitabilityController(
             eventId: event.id,
             service: ProfitabilityService(widget.apiClient),
+          ),
+          eventWorkerController: EventWorkerController(
+            eventId: event.id,
+            service: WorkerService(widget.apiClient),
           ),
         ),
       ),

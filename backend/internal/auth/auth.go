@@ -485,6 +485,18 @@ func currentUser(r *http.Request) User {
 	return user
 }
 
+// CurrentUserIdentity returns the authenticated user's
+// ID and role without exposing sensitive account details.
+func CurrentUserIdentity(r *http.Request) (int64, string) {
+	user := currentUser(r)
+
+	if user.ID <= 0 || !user.Active {
+		return 0, ""
+	}
+
+	return user.ID, user.Role
+}
+
 func userIDFromPath(path, prefix string) (int64, bool) {
 	value := strings.TrimPrefix(path, prefix)
 	if value == "" || strings.Contains(value, "/") {
