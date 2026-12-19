@@ -485,7 +485,7 @@ func (r *workerServiceTestRepository) CreateWorker(
 	ctx context.Context,
 	name string,
 	phone *string,
-	role *string,
+	role *string, address *string,
 ) (Worker, error) {
 	return r.createWorkerFunc(
 		ctx,

@@ -44,6 +44,7 @@ class Worker {
     required this.id,
     required this.name,
     required this.phone,
+    this.address,
     required this.defaultRole,
     required this.active,
     required this.createdAt,
@@ -52,7 +53,7 @@ class Worker {
 
   final int id;
   final String name;
-  final String? phone;
+  final String? phone, address;
   final String? defaultRole;
   final bool active;
   final DateTime createdAt;
@@ -63,6 +64,7 @@ class Worker {
       id: (json['id'] as num).toInt(),
       name: json['name'] as String,
       phone: json['phone'] as String?,
+      address: json['address'] as String?,
       defaultRole: json['default_role'] as String?,
       active: json['active'] as bool,
       createdAt: DateTime.parse(json['created_at'] as String),
@@ -75,6 +77,7 @@ class Worker {
       'id': id,
       'name': name,
       'phone': phone,
+      if (address != null) 'address': address,
       'default_role': defaultRole,
       'active': active,
       'created_at': createdAt.toIso8601String(),

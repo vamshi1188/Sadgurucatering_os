@@ -736,3 +736,8 @@ Dashboard reporting:
 Response and errors:
   internal/response/response.go
   internal/errors/errors.go
+
+
+Worker reporting
+----------------
+See docs/modules/workforce.md for the /api/v1/workers reporting endpoints, query parameters, response fields, accounting definitions, roles and errors.

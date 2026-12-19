@@ -7,6 +7,7 @@ class FinanceReport {
     required this.to,
     required this.totalIncome,
     required this.totalExpenses,
+    this.hasWageEstimates = false,
     required this.profit,
     required this.events,
     required this.transactions,
@@ -47,6 +48,7 @@ class FinanceReport {
       from: _optionalString(json, 'from'),
       to: _optionalString(json, 'to'),
       totalIncome: _requiredMoney(json, 'total_income'),
+      hasWageEstimates: json['has_wage_estimates'] == true,
       totalExpenses: _requiredMoney(json, 'total_expenses'),
       profit: _requiredMoney(json, 'profit'),
       events: eventsJson
@@ -68,6 +70,7 @@ class FinanceReport {
   final String? to;
   final String totalIncome;
   final String totalExpenses;
+  final bool hasWageEstimates;
   final String profit;
   final List<FinanceEvent> events;
   final List<FinanceTransaction> transactions;
@@ -153,6 +156,7 @@ class FinanceTransaction {
     required this.eventId,
     required this.eventTitle,
     required this.description,
+    this.source,
     required this.amount,
     required this.createdAt,
   });
@@ -176,6 +180,7 @@ class FinanceTransaction {
       eventId: _requiredInt(json, 'event_id'),
       eventTitle: _requiredString(json, 'event_title'),
       description: _requiredString(json, 'description'),
+      source: json['source'] as String?,
       amount: amount,
       createdAt: _requiredString(json, 'created_at'),
     );
@@ -186,6 +191,7 @@ class FinanceTransaction {
   final int eventId;
   final String eventTitle;
   final String description;
+  final String? source;
   final String amount;
   final String createdAt;
 }

@@ -7,6 +7,8 @@ import '../../../core/widgets/loading_view.dart';
 import '../../../localization/app_localizations.dart';
 import '../controllers/event_worker_controller.dart';
 import '../models/worker.dart';
+import '../widgets/workforce_display.dart';
+import '../widgets/payment_recovery_notice.dart';
 
 class EventWorkersScreen extends StatefulWidget {
   const EventWorkersScreen({
@@ -69,6 +71,33 @@ class _EventWorkersScreenState extends State<EventWorkersScreen> {
       !controller.isStale &&
       !controller.hasPendingPayment;
 
+  Future<void> _remove(EventWorker worker) async {
+    final l = AppLocalizations.of(context)!;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(worker.workerName),
+        content: Text(l.workRemoveConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(l.workRemove),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || ok != true || !_canMutate) return;
+    final removed = await controller.removeAssignment(worker.id);
+    if (mounted && removed) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l.workRemoved)));
+    }
+  }
+
   Future<void> _retryPayment() async {
     if (!widget.canEdit || controller.isBusy) {
       return;
@@ -81,7 +110,7 @@ class _EventWorkersScreenState extends State<EventWorkersScreen> {
     }
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Payment recorded successfully')),
+      SnackBar(content: Text(AppLocalizations.of(context)!.workSuccess)),
     );
   }
 
@@ -90,7 +119,7 @@ class _EventWorkersScreenState extends State<EventWorkersScreen> {
     final l10n = AppLocalizations.of(context)!;
 
     return AnimatedBuilder(
-      animation: controller,
+      animation: Listenable.merge([controller, controller.recovery]),
       builder: (context, _) {
         final error = controller.error;
 
@@ -138,7 +167,9 @@ class _EventWorkersScreenState extends State<EventWorkersScreen> {
                 _buildStaleNotice(context),
               ],
 
-              if (controller.hasPendingPayment) ...[
+              if (controller.recovery case final recovery?) ...[
+                PaymentRecoveryNotice(recovery, onRefresh: controller.refresh),
+              ] else if (controller.hasPendingPayment) ...[
                 const SizedBox(height: AppSpacing.medium),
                 _buildPendingPaymentNotice(context),
               ],
@@ -149,7 +180,7 @@ class _EventWorkersScreenState extends State<EventWorkersScreen> {
                 FilledButton.icon(
                   onPressed: _canMutate ? widget.onAssignWorker : null,
                   icon: const Icon(Icons.person_add_alt_1),
-                  label: const Text('Assign worker'),
+                  label: Text(AppLocalizations.of(context)!.assignWorker),
                 ),
 
               const SizedBox(height: AppSpacing.medium),
@@ -160,8 +191,8 @@ class _EventWorkersScreenState extends State<EventWorkersScreen> {
                     _search = value;
                   });
                 },
-                decoration: const InputDecoration(
-                  labelText: 'Search assigned workers',
+                decoration: InputDecoration(
+                  labelText: AppLocalizations.of(context)!.workSearchAssigned,
                   prefixIcon: Icon(Icons.search),
                   border: OutlineInputBorder(),
                 ),
@@ -174,8 +205,7 @@ class _EventWorkersScreenState extends State<EventWorkersScreen> {
               const SizedBox(height: AppSpacing.medium),
 
               Text(
-                '${workers.length} of '
-                '${controller.totalWorkers} workers',
+                l10n.workSearchCount(workers.length, controller.totalWorkers),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
 
@@ -186,11 +216,18 @@ class _EventWorkersScreenState extends State<EventWorkersScreen> {
               for (final worker in workers)
                 _EventWorkerCard(
                   worker: worker,
+                  onRemove:
+                      _canMutate &&
+                          !controller.paymentBlocked &&
+                          worker.paidAmount == '0.00'
+                      ? () => _remove(worker)
+                      : null,
                   onEdit: _canMutate && widget.onEditAssignment != null
                       ? () => widget.onEditAssignment!(worker)
                       : null,
                   onRecordPayment:
                       _canMutate &&
+                          !controller.paymentBlocked &&
                           worker.canRecordPayment &&
                           widget.onRecordPayment != null
                       ? () => widget.onRecordPayment!(worker)
@@ -212,15 +249,27 @@ class _EventWorkersScreenState extends State<EventWorkersScreen> {
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
-          _filterChip('All', null),
+          _filterChip(AppLocalizations.of(context)!.workAll, null),
           const SizedBox(width: AppSpacing.small),
-          _filterChip('Not confirmed', WorkerPaymentStatus.notConfirmed),
+          _filterChip(
+            AppLocalizations.of(context)!.workNotConfirmed,
+            WorkerPaymentStatus.notConfirmed,
+          ),
           const SizedBox(width: AppSpacing.small),
-          _filterChip('Unpaid', WorkerPaymentStatus.unpaid),
+          _filterChip(
+            AppLocalizations.of(context)!.workUnpaidStatus,
+            WorkerPaymentStatus.unpaid,
+          ),
           const SizedBox(width: AppSpacing.small),
-          _filterChip('Partial', WorkerPaymentStatus.partial),
+          _filterChip(
+            AppLocalizations.of(context)!.workPartialStatus,
+            WorkerPaymentStatus.partial,
+          ),
           const SizedBox(width: AppSpacing.small),
-          _filterChip('Paid', WorkerPaymentStatus.paid),
+          _filterChip(
+            AppLocalizations.of(context)!.workPaidStatus,
+            WorkerPaymentStatus.paid,
+          ),
         ],
       ),
     );
@@ -245,14 +294,11 @@ class _EventWorkersScreenState extends State<EventWorkersScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Wage information may be outdated. '
-              'Refresh before making further changes.',
-            ),
+            Text(AppLocalizations.of(context)!.workStale),
             TextButton.icon(
               onPressed: controller.isBusy ? null : controller.refresh,
               icon: const Icon(Icons.refresh),
-              label: const Text('Refresh'),
+              label: Text(AppLocalizations.of(context)!.refresh),
             ),
           ],
         ),
@@ -272,13 +318,13 @@ class _EventWorkersScreenState extends State<EventWorkersScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(
+            Row(
               children: [
                 Icon(Icons.warning_amber_rounded),
                 SizedBox(width: AppSpacing.small),
                 Expanded(
                   child: Text(
-                    'Unresolved payment',
+                    AppLocalizations.of(context)!.workRecovery,
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
@@ -287,24 +333,17 @@ class _EventWorkersScreenState extends State<EventWorkersScreen> {
 
             const SizedBox(height: AppSpacing.small),
 
-            Text(
-              '${worker?.workerName ?? 'Worker'}: '
-              '₹${payment.amount}',
-            ),
+            Text('${worker?.workerName ?? '—'} · ₹${payment.amount}'),
 
             const SizedBox(height: AppSpacing.small),
 
-            const Text(
-              'The previous payment outcome is unknown. '
-              'Retry the same request before recording '
-              'another payment. Do not pay the worker again.',
-            ),
+            Text(AppLocalizations.of(context)!.workRecoveryHint),
 
             if (widget.canEdit)
               TextButton.icon(
                 onPressed: controller.isBusy ? null : _retryPayment,
                 icon: const Icon(Icons.refresh),
-                label: const Text('Retry original payment record'),
+                label: Text(AppLocalizations.of(context)!.workRetry),
               ),
           ],
         ),
@@ -323,8 +362,8 @@ class _EventWorkersScreenState extends State<EventWorkersScreen> {
 
           Text(
             controller.workers.isEmpty
-                ? 'No workers assigned to this event'
-                : 'No matching workers found',
+                ? AppLocalizations.of(context)!.workNoneAssigned
+                : AppLocalizations.of(context)!.noWorkers,
             textAlign: TextAlign.center,
           ),
         ],
@@ -346,7 +385,10 @@ class _WageSummary extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Worker wages', style: theme.textTheme.titleLarge),
+        Text(
+          AppLocalizations.of(context)!.workWages,
+          style: theme.textTheme.titleLarge,
+        ),
 
         const SizedBox(height: AppSpacing.medium),
 
@@ -354,7 +396,7 @@ class _WageSummary extends StatelessWidget {
           children: [
             Expanded(
               child: _SummaryTile(
-                label: 'Total workers',
+                label: AppLocalizations.of(context)!.workAssigned,
                 value: '${summary.totalWorkers}',
                 icon: Icons.groups_outlined,
               ),
@@ -362,8 +404,8 @@ class _WageSummary extends StatelessWidget {
             const SizedBox(width: AppSpacing.small),
             Expanded(
               child: _SummaryTile(
-                label: 'Agreed wages',
-                value: '₹${summary.totalAgreedWages}',
+                label: AppLocalizations.of(context)!.workAgreed,
+                value: inr(summary.totalAgreedWages),
                 icon: Icons.handshake_outlined,
               ),
             ),
@@ -376,18 +418,18 @@ class _WageSummary extends StatelessWidget {
           children: [
             Expanded(
               child: _SummaryTile(
-                label: 'Earned wages',
-                value: '₹${summary.totalEarnedWages}',
+                label: AppLocalizations.of(context)!.workEarned,
+                value: inr(summary.totalEarnedWages),
                 icon: Icons.currency_rupee,
               ),
             ),
             const SizedBox(width: AppSpacing.small),
             Expanded(
               child: _SummaryTile(
-                label: 'Paid wages',
-                value: '₹${summary.totalPaid}',
+                label: AppLocalizations.of(context)!.workPaidStatus,
+                value: inr(summary.totalPaid),
                 icon: Icons.check_circle_outline,
-                color: Colors.green.shade700,
+                color: Theme.of(context).colorScheme.primary,
               ),
             ),
           ],
@@ -398,8 +440,8 @@ class _WageSummary extends StatelessWidget {
         SizedBox(
           width: double.infinity,
           child: _SummaryTile(
-            label: 'Pending wages',
-            value: '₹${summary.totalPending}',
+            label: AppLocalizations.of(context)!.workBalance,
+            value: inr(summary.totalPending),
             icon: Icons.account_balance_wallet_outlined,
             color: theme.colorScheme.error,
           ),
@@ -409,9 +451,8 @@ class _WageSummary extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: AppSpacing.medium),
             child: Text(
-              '${summary.unconfirmedWorkers} workers '
-              'have unconfirmed wages. Their wages '
-              'are not included in the earned or pending totals.',
+              AppLocalizations.of(context)!
+                  .workWageWarning(summary.unconfirmedWorkers),
               style: theme.textTheme.bodySmall,
             ),
           ),
@@ -471,31 +512,16 @@ class _EventWorkerCard extends StatelessWidget {
   const _EventWorkerCard({
     required this.worker,
     this.onEdit,
+    this.onRemove,
     this.onRecordPayment,
     this.onViewPayments,
   });
 
   final EventWorker worker;
 
-  final VoidCallback? onEdit;
+  final VoidCallback? onEdit, onRemove;
   final VoidCallback? onRecordPayment;
   final VoidCallback? onViewPayments;
-
-  String get _statusLabel {
-    switch (worker.paymentStatus) {
-      case WorkerPaymentStatus.notConfirmed:
-        return 'Not confirmed';
-
-      case WorkerPaymentStatus.unpaid:
-        return 'Unpaid';
-
-      case WorkerPaymentStatus.partial:
-        return 'Partial';
-
-      case WorkerPaymentStatus.paid:
-        return 'Paid';
-    }
-  }
 
   Color _statusColor(BuildContext context) {
     switch (worker.paymentStatus) {
@@ -506,10 +532,10 @@ class _EventWorkerCard extends StatelessWidget {
         return Theme.of(context).colorScheme.error;
 
       case WorkerPaymentStatus.partial:
-        return Colors.orange.shade800;
+        return Theme.of(context).colorScheme.tertiary;
 
       case WorkerPaymentStatus.paid:
-        return Colors.green.shade700;
+        return Theme.of(context).colorScheme.primary;
     }
   }
 
@@ -546,7 +572,7 @@ class _EventWorkerCard extends StatelessWidget {
 
                 if (onEdit != null)
                   IconButton(
-                    tooltip: 'Edit assignment',
+                    tooltip: AppLocalizations.of(context)!.workEditAssignment,
                     onPressed: onEdit,
                     icon: const Icon(Icons.edit_outlined),
                   ),
@@ -556,21 +582,33 @@ class _EventWorkerCard extends StatelessWidget {
             const SizedBox(height: AppSpacing.small),
 
             Text(
-              _statusLabel,
+              statusName(AppLocalizations.of(context)!, worker.paymentStatus),
               style: TextStyle(fontWeight: FontWeight.w600, color: statusColor),
             ),
 
             const Divider(),
 
-            _amountRow(context, 'Agreed wage', worker.agreedWage),
-
-            _amountRow(context, 'Earned wage', worker.earnedWage),
-
-            _amountRow(context, 'Paid', worker.paidAmount),
+            _amountRow(
+              context,
+              AppLocalizations.of(context)!.workAgreed,
+              worker.agreedWage,
+            ),
 
             _amountRow(
               context,
-              'Pending',
+              AppLocalizations.of(context)!.workEarned,
+              worker.earnedWage,
+            ),
+
+            _amountRow(
+              context,
+              AppLocalizations.of(context)!.workPaidStatus,
+              worker.paidAmount,
+            ),
+
+            _amountRow(
+              context,
+              AppLocalizations.of(context)!.workBalance,
               worker.pendingAmount,
               color: worker.hasPendingWages ? theme.colorScheme.error : null,
             ),
@@ -590,21 +628,29 @@ class _EventWorkerCard extends StatelessWidget {
                   FilledButton.tonalIcon(
                     onPressed: onEdit,
                     icon: const Icon(Icons.fact_check_outlined),
-                    label: const Text('Confirm wages'),
+                    label: Text(AppLocalizations.of(context)!.workConfirm),
                   ),
 
                 if (onRecordPayment != null)
                   FilledButton.icon(
                     onPressed: onRecordPayment,
                     icon: const Icon(Icons.payments_outlined),
-                    label: const Text('Record payment'),
+                    label: Text(AppLocalizations.of(context)!.workRecord),
                   ),
 
+                if (onRemove != null)
+                  TextButton.icon(
+                    onPressed: onRemove,
+                    icon: const Icon(Icons.person_remove_outlined),
+                    label: Text(AppLocalizations.of(context)!.workRemove),
+                  ),
                 if (onViewPayments != null)
                   OutlinedButton.icon(
                     onPressed: onViewPayments,
                     icon: const Icon(Icons.history),
-                    label: const Text('Payment history'),
+                    label: Text(
+                      AppLocalizations.of(context)!.workPaymentHistory,
+                    ),
                   ),
               ],
             ),
@@ -630,7 +676,7 @@ class _EventWorkerCard extends StatelessWidget {
 
           Flexible(
             child: Text(
-              amount == null ? '—' : '₹$amount',
+              amount == null ? '—' : inr(amount),
               textAlign: TextAlign.end,
               style: Theme.of(context).textTheme.bodyMedium
                   ?.copyWith(fontWeight: FontWeight.w600, color: color),

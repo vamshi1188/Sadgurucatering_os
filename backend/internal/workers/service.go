@@ -27,8 +27,10 @@ var (
 // workerRepository defines the database operations
 // required by the worker service.
 type workerRepository interface {
+	RemoveAssignment(context.Context, int64) error
+	Report(context.Context, reportQuery) (any, error)
 	CreateWorker(
-		context.Context, string, *string, *string,
+		context.Context, string, *string, *string, *string,
 	) (Worker, error)
 
 	ListWorkers(
@@ -41,7 +43,7 @@ type workerRepository interface {
 
 	UpdateWorker(
 		context.Context, int64, string,
-		*string, *string, bool,
+		*string, *string, bool, *string, bool,
 	) (Worker, error)
 
 	SetWorkerActive(
@@ -99,6 +101,7 @@ type CreateWorkerInput struct {
 	Name        string  `json:"name"`
 	Phone       *string `json:"phone"`
 	DefaultRole *string `json:"default_role"`
+	Address     *string `json:"address"`
 }
 
 // UpdateWorkerInput represents a complete profile update.
@@ -106,6 +109,7 @@ type UpdateWorkerInput struct {
 	Name        string  `json:"name"`
 	Phone       *string `json:"phone"`
 	DefaultRole *string `json:"default_role"`
+	Address     *string `json:"address"`
 	Active      bool    `json:"active"`
 }
 
@@ -312,11 +316,15 @@ func (s *Service) CreateWorker(
 		return Worker{}, err
 	}
 
+	address, err := validateOptionalText(input.Address, "address", 500)
+	if err != nil {
+		return Worker{}, err
+	}
 	return s.repository.CreateWorker(
 		ctx,
 		name,
 		phone,
-		role,
+		role, address,
 	)
 }
 
@@ -387,13 +395,17 @@ func (s *Service) UpdateWorker(
 		return Worker{}, err
 	}
 
+	address, err := validateOptionalText(input.Address, "address", 500)
+	if err != nil {
+		return Worker{}, err
+	}
 	return s.repository.UpdateWorker(
 		ctx,
 		id,
 		name,
 		phone,
 		role,
-		input.Active,
+		input.Active, address, input.Address != nil,
 	)
 }
 
@@ -624,4 +636,11 @@ func (s *Service) ListWorkerPayments(
 		ctx,
 		assignmentID,
 	)
+}
+
+func (s *Service) RemoveAssignment(ctx context.Context, id int64) error {
+	if id <= 0 {
+		return ErrInvalidInput
+	}
+	return s.repository.RemoveAssignment(ctx, id)
 }

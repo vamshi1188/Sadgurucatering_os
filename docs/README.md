@@ -33,3 +33,7 @@ The following sections will be added as the project develops:
 - development/
 - modules/
 - workflows/
+
+### Workforce management
+
+See the [Workers guide and API](modules/workforce.md) and [verification and EC2 rollout](deployment/workforce.md).

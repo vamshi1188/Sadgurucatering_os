@@ -28,7 +28,24 @@ class ApiClient {
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
-          final token = await _secureStorage?.readToken();
+          final String? token;
+          try {
+            token = await _secureStorage?.readToken();
+          } catch (_) {
+            handler.reject(DioException(requestOptions: options));
+            return;
+          }
+          // A queued payment may outlive the session that initiated it.
+          final guard = options.extra['sessionGuard'] as bool Function()?;
+          if (guard != null && !guard()) {
+            handler.reject(
+              DioException(
+                requestOptions: options,
+                type: DioExceptionType.cancel,
+              ),
+            );
+            return;
+          }
           if (token != null && token.isNotEmpty) {
             options.headers['Authorization'] = 'Bearer $token';
           }
@@ -64,6 +81,7 @@ class ApiClient {
 
   final Dio _dio;
   late final TokenStorage? _secureStorage;
+  String get baseUrl => _dio.options.baseUrl;
   TokenStorage? get secureStorage => _secureStorage;
 
   void Function()? onUnauthorized;
@@ -82,9 +100,19 @@ class ApiClient {
   Future<ApiResponse<T>> post<T>(
     String path, {
     Object? data,
+    bool Function()? sessionGuard,
     T Function(dynamic data)? parser,
   }) {
-    return _request(() => _dio.post<dynamic>(path, data: data), parser);
+    return _request(
+      () => _dio.post<dynamic>(
+        path,
+        data: data,
+        options: sessionGuard == null
+            ? null
+            : Options(extra: {'sessionGuard': sessionGuard}),
+      ),
+      parser,
+    );
   }
 
   Future<ApiResponse<T>> put<T>(

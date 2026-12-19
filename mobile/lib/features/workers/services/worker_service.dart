@@ -1,4 +1,3 @@
-
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exception.dart';
 import '../models/worker.dart';
@@ -6,7 +5,12 @@ import 'worker_service_contract.dart';
 
 /// HTTP implementation of worker management operations.
 class WorkerService implements WorkerServiceContract {
-  const WorkerService(this._apiClient);
+  @override
+  Future<void> removeAssignment(int id) =>
+      _apiClient.delete('/event-workers/$id');
+
+  const WorkerService(this._apiClient, {this.paymentSession});
+  final bool Function()? paymentSession;
 
   final ApiClient _apiClient;
 
@@ -20,14 +24,10 @@ class WorkerService implements WorkerServiceContract {
     final response = await _apiClient.get<List<Worker>>(
       '/workers',
       queryParameters: {
-        if (search.trim().isNotEmpty)
-          'search': search.trim(),
+        if (search.trim().isNotEmpty) 'search': search.trim(),
         'active_only': activeOnly.toString(),
       },
-      parser: (data) => _parseList(
-        data,
-        Worker.fromJson,
-      ),
+      parser: (data) => _parseList(data, Worker.fromJson),
     );
 
     return response.data;
@@ -38,10 +38,7 @@ class WorkerService implements WorkerServiceContract {
   Future<Worker> getWorker(int workerId) async {
     final response = await _apiClient.get<Worker>(
       '/workers/$workerId',
-      parser: (data) => _parseObject(
-        data,
-        Worker.fromJson,
-      ),
+      parser: (data) => _parseObject(data, Worker.fromJson),
     );
 
     return response.data;
@@ -52,6 +49,7 @@ class WorkerService implements WorkerServiceContract {
   Future<Worker> createWorker({
     required String name,
     String? phone,
+    String? address,
     String? defaultRole,
   }) async {
     final response = await _apiClient.post<Worker>(
@@ -59,12 +57,10 @@ class WorkerService implements WorkerServiceContract {
       data: {
         'name': name.trim(),
         'phone': _optionalText(phone),
+        if (address != null) 'address': address.trim(),
         'default_role': _optionalText(defaultRole),
       },
-      parser: (data) => _parseObject(
-        data,
-        Worker.fromJson,
-      ),
+      parser: (data) => _parseObject(data, Worker.fromJson),
     );
 
     return response.data;
@@ -77,6 +73,7 @@ class WorkerService implements WorkerServiceContract {
     required String name,
     required bool active,
     String? phone,
+    String? address,
     String? defaultRole,
   }) async {
     final response = await _apiClient.put<Worker>(
@@ -84,13 +81,11 @@ class WorkerService implements WorkerServiceContract {
       data: {
         'name': name.trim(),
         'phone': _optionalText(phone),
+        if (address != null) 'address': address.trim(),
         'default_role': _optionalText(defaultRole),
         'active': active,
       },
-      parser: (data) => _parseObject(
-        data,
-        Worker.fromJson,
-      ),
+      parser: (data) => _parseObject(data, Worker.fromJson),
     );
 
     return response.data;
@@ -104,13 +99,8 @@ class WorkerService implements WorkerServiceContract {
   }) async {
     final response = await _apiClient.patch<Worker>(
       '/workers/$workerId/active',
-      data: {
-        'active': active,
-      },
-      parser: (data) => _parseObject(
-        data,
-        Worker.fromJson,
-      ),
+      data: {'active': active},
+      parser: (data) => _parseObject(data, Worker.fromJson),
     );
 
     return response.data;
@@ -118,16 +108,10 @@ class WorkerService implements WorkerServiceContract {
 
   /// Retrieve event worker assignments and wage totals.
   @override
-  Future<EventWorkerSummary> getEventWorkers(
-    int eventId,
-  ) async {
-    final response =
-        await _apiClient.get<EventWorkerSummary>(
+  Future<EventWorkerSummary> getEventWorkers(int eventId) async {
+    final response = await _apiClient.get<EventWorkerSummary>(
       '/events/$eventId/workers',
-      parser: (data) => _parseObject(
-        data,
-        EventWorkerSummary.fromJson,
-      ),
+      parser: (data) => _parseObject(data, EventWorkerSummary.fromJson),
     );
 
     return response.data;
@@ -150,10 +134,7 @@ class WorkerService implements WorkerServiceContract {
         'agreed_wage': agreedWage.trim(),
         'notes': _optionalText(notes),
       },
-      parser: (data) => _parseObject(
-        data,
-        EventWorker.fromJson,
-      ),
+      parser: (data) => _parseObject(data, EventWorker.fromJson),
     );
 
     return response.data;
@@ -161,15 +142,10 @@ class WorkerService implements WorkerServiceContract {
 
   /// Retrieve an individual event worker assignment.
   @override
-  Future<EventWorker> getEventWorker(
-    int assignmentId,
-  ) async {
+  Future<EventWorker> getEventWorker(int assignmentId) async {
     final response = await _apiClient.get<EventWorker>(
       '/event-workers/$assignmentId',
-      parser: (data) => _parseObject(
-        data,
-        EventWorker.fromJson,
-      ),
+      parser: (data) => _parseObject(data, EventWorker.fromJson),
     );
 
     return response.data;
@@ -195,10 +171,7 @@ class WorkerService implements WorkerServiceContract {
 
         'notes': _optionalText(notes),
       },
-      parser: (data) => _parseObject(
-        data,
-        EventWorker.fromJson,
-      ),
+      parser: (data) => _parseObject(data, EventWorker.fromJson),
     );
 
     return response.data;
@@ -206,16 +179,10 @@ class WorkerService implements WorkerServiceContract {
 
   /// Retrieve the payment history of an assignment.
   @override
-  Future<List<WorkerPayment>> getPayments(
-    int assignmentId,
-  ) async {
-    final response =
-        await _apiClient.get<List<WorkerPayment>>(
+  Future<List<WorkerPayment>> getPayments(int assignmentId) async {
+    final response = await _apiClient.get<List<WorkerPayment>>(
       '/event-workers/$assignmentId/payments',
-      parser: (data) => _parseList(
-        data,
-        WorkerPayment.fromJson,
-      ),
+      parser: (data) => _parseList(data, WorkerPayment.fromJson),
     );
 
     return response.data;
@@ -236,19 +203,15 @@ class WorkerService implements WorkerServiceContract {
   }) async {
     final response = await _apiClient.post<WorkerPayment>(
       '/event-workers/$assignmentId/payments',
+      sessionGuard: paymentSession,
       data: {
         'amount': amount.trim(),
         'payment_date': paymentDate.trim(),
         'payment_method': paymentMethod.value,
-        'payment_reference': _optionalText(
-          paymentReference,
-        ),
+        'payment_reference': _optionalText(paymentReference),
         'request_id': requestId.trim().toLowerCase(),
       },
-      parser: (data) => _parseObject(
-        data,
-        WorkerPayment.fromJson,
-      ),
+      parser: (data) => _parseObject(data, WorkerPayment.fromJson),
     );
 
     return response.data;
@@ -271,21 +234,15 @@ class WorkerService implements WorkerServiceContract {
     T Function(Map<String, dynamic>) parser,
   ) {
     if (data is! Map<String, dynamic>) {
-      throw const ApiException(
-        message: 'Invalid server response',
-      );
+      throw const ApiException(message: 'Invalid server response');
     }
 
     try {
       return parser(data);
     } on FormatException {
-      throw const ApiException(
-        message: 'Invalid server response',
-      );
+      throw const ApiException(message: 'Invalid server response');
     } on TypeError {
-      throw const ApiException(
-        message: 'Invalid server response',
-      );
+      throw const ApiException(message: 'Invalid server response');
     }
   }
 
@@ -295,15 +252,9 @@ class WorkerService implements WorkerServiceContract {
     T Function(Map<String, dynamic>) parser,
   ) {
     if (data is! List) {
-      throw const ApiException(
-        message: 'Invalid server response',
-      );
+      throw const ApiException(message: 'Invalid server response');
     }
 
-    return List<T>.unmodifiable(
-      data.map(
-        (item) => _parseObject(item, parser),
-      ),
-    );
+    return List<T>.unmodifiable(data.map((item) => _parseObject(item, parser)));
   }
 }

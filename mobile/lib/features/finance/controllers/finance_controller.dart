@@ -115,6 +115,7 @@ class FinanceController extends ChangeNotifier {
         to: current.to,
         totalIncome: nextPage.totalIncome,
         totalExpenses: nextPage.totalExpenses,
+        hasWageEstimates: nextPage.hasWageEstimates,
         profit: nextPage.profit,
         events: nextPage.events,
         transactions: [...current.transactions, ...nextPage.transactions],

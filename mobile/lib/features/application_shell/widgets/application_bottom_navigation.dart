@@ -34,6 +34,11 @@ class ApplicationBottomNavigation extends StatelessWidget {
           label: l10n.events,
         ),
         NavigationDestination(
+          icon: Icon(ApplicationTab.workers.icon),
+          selectedIcon: Icon(ApplicationTab.workers.selectedIcon),
+          label: l10n.workers,
+        ),
+        NavigationDestination(
           icon: Icon(ApplicationTab.finance.icon),
           selectedIcon: Icon(ApplicationTab.finance.selectedIcon),
           label: l10n.finance,

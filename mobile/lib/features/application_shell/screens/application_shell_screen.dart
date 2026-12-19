@@ -9,7 +9,7 @@ import '../../dashboard/controllers/dashboard_controller.dart';
 import '../../dashboard/screens/dashboard_screen.dart';
 import '../../dashboard/services/dashboard_service.dart';
 import '../../events/controllers/event_controller.dart';
-import '../../events/models/event.dart';
+
 import '../../events/screens/event_workspace_screen.dart';
 import '../../events/screens/create_event_screen.dart';
 import '../../events/screens/event_list_screen.dart';
@@ -25,6 +25,11 @@ import '../../profitability/controllers/profitability_controller.dart';
 import '../../profitability/services/profitability_service.dart';
 import '../../workers/controllers/event_worker_controller.dart';
 import '../../workers/services/worker_service.dart';
+import '../../workers/controllers/payment_recovery.dart';
+import '../../workers/controllers/workforce_controller.dart';
+import '../../workers/services/workforce_service.dart';
+import '../../workers/screens/workforce_screen.dart';
+import '../../workers/widgets/payment_recovery_notice.dart';
 import '../../users/controllers/user_management_controller.dart';
 import '../../users/screens/user_management_screen.dart';
 import '../../users/services/user_management_service.dart';
@@ -53,6 +58,9 @@ class _ApplicationShellScreenState extends State<ApplicationShellScreen> {
   late final DashboardController _dashboardController;
   late final EventController _eventController;
   late final FinanceController _financeController;
+  late final WorkforceController _workforce;
+  late final WorkerService _workers;
+  PaymentRecovery? _recovery;
 
   @override
   void initState() {
@@ -62,6 +70,24 @@ class _ApplicationShellScreenState extends State<ApplicationShellScreen> {
     );
     _eventController = EventController(EventService(widget.apiClient));
     _financeController = FinanceController(FinanceService(widget.apiClient));
+    _workforce = WorkforceController(WorkforceService(widget.apiClient));
+    final user = widget.authenticationController.state.user;
+    bool ownerSession() =>
+        mounted &&
+        user != null &&
+        !widget.authenticationController.isLoading &&
+        widget.authenticationController.state.user?.id == user.id &&
+        widget.authenticationController.state.user?.isOwner == true;
+    _workers = WorkerService(widget.apiClient, paymentSession: ownerSession);
+    if (user != null && user.isOwner) {
+      _recovery = PaymentRecovery(
+        environment: widget.apiClient.baseUrl,
+        userId: user.id,
+        service: _workers,
+        isCurrent: ownerSession,
+      );
+      _recovery!.restore();
+    }
   }
 
   void _selectTab(ApplicationTab tab) {
@@ -91,28 +117,32 @@ class _ApplicationShellScreenState extends State<ApplicationShellScreen> {
     );
   }
 
-  Future<void> _openEventDetails(Event event) async {
+  Future<void> _openEventDetails(int eventId) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (context) => EventWorkspaceScreen(
           controller: _eventController,
-          eventId: event.id,
+          eventId: eventId,
           canEdit: widget.authenticationController.state.user?.isOwner ?? false,
           incomeController: IncomeController(
-            eventId: event.id,
+            eventId: eventId,
             service: IncomeService(widget.apiClient),
           ),
           expenseController: ExpenseController(
-            eventId: event.id,
+            eventId: eventId,
             service: ExpenseService(widget.apiClient),
           ),
           profitabilityController: ProfitabilityController(
-            eventId: event.id,
+            eventId: eventId,
             service: ProfitabilityService(widget.apiClient),
           ),
           eventWorkerController: EventWorkerController(
-            eventId: event.id,
-            service: WorkerService(widget.apiClient),
+            onAssignmentsChanged: _currentTab == ApplicationTab.events
+                ? _workforce.invalidateDirectory
+                : null,
+            eventId: eventId,
+            service: _workers,
+            recovery: _recovery,
           ),
         ),
       ),
@@ -130,7 +160,14 @@ class _ApplicationShellScreenState extends State<ApplicationShellScreen> {
               widget.authenticationController.state.user?.isOwner == true
               ? _openCreateEvent
               : null,
-          onEventTap: _openEventDetails,
+          onEventTap: (event) => _openEventDetails(event.id),
+        );
+      case ApplicationTab.workers:
+        return WorkforceScreen(
+          controller: _workforce,
+          workers: _workers,
+          openEvent: _openEventDetails,
+          recovery: _recovery,
         );
       case ApplicationTab.finance:
         return FinanceScreen(controller: _financeController);
@@ -160,6 +197,8 @@ class _ApplicationShellScreenState extends State<ApplicationShellScreen> {
     _dashboardController.dispose();
     _eventController.dispose();
     _financeController.dispose();
+    _workforce.dispose();
+    _recovery?.dispose();
     super.dispose();
   }
 
@@ -169,18 +208,51 @@ class _ApplicationShellScreenState extends State<ApplicationShellScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.appName),
+        title: Text(l10n.appName, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
-          SegmentedButton<String>(
-            segments: const [
-              ButtonSegment<String>(value: 'en', label: Text('English')),
-              ButtonSegment<String>(value: 'te', label: Text('తెలుగు')),
-            ],
-            selected: {Localizations.localeOf(context).languageCode},
-            onSelectionChanged: (selection) {
-              widget.onLocaleChanged(Locale(selection.first));
-            },
-          ),
+          if (MediaQuery.sizeOf(context).width < 480 ||
+              MediaQuery.textScalerOf(context).scale(14) > 19)
+            PopupMenuButton<String>(
+              tooltip: l10n.language,
+              icon: const Icon(Icons.language),
+              onSelected: (language) =>
+                  widget.onLocaleChanged(Locale(language)),
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: 'en',
+                  child: Text(
+                    lookupAppLocalizations(const Locale('en')).english,
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'te',
+                  child: Text(
+                    lookupAppLocalizations(const Locale('te')).telugu,
+                  ),
+                ),
+              ],
+            )
+          else
+            SegmentedButton<String>(
+              segments: [
+                ButtonSegment<String>(
+                  value: 'en',
+                  label: Text(
+                    lookupAppLocalizations(const Locale('en')).english,
+                  ),
+                ),
+                ButtonSegment<String>(
+                  value: 'te',
+                  label: Text(
+                    lookupAppLocalizations(const Locale('te')).telugu,
+                  ),
+                ),
+              ],
+              selected: {Localizations.localeOf(context).languageCode},
+              onSelectionChanged: (selection) {
+                widget.onLocaleChanged(Locale(selection.first));
+              },
+            ),
           IconButton(
             onPressed: widget.authenticationController.isLoading
                 ? null
@@ -190,7 +262,20 @@ class _ApplicationShellScreenState extends State<ApplicationShellScreen> {
           ),
         ],
       ),
-      body: _buildCurrentScreen(),
+      body: Column(
+        children: [
+          if (_recovery case final recovery?)
+            PaymentRecoveryNotice(
+              recovery,
+              onRefresh: () {
+                if (mounted && _currentTab == ApplicationTab.workers) {
+                  _workforce.refresh();
+                }
+              },
+            ),
+          Expanded(child: _buildCurrentScreen()),
+        ],
+      ),
       bottomNavigationBar: ApplicationBottomNavigation(
         currentTab: _currentTab,
         onTabSelected: _selectTab,

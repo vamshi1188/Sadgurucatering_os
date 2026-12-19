@@ -52,6 +52,34 @@ Expense _expense() => Expense(
 );
 
 void main() {
+  testWidgets(
+    'assignment costs are labelled and only manual expenses can be deleted',
+    (tester) async {
+      final service = _FakeExpenseService([
+        Expense.fromJson({
+          ..._expense().toJson(),
+          'id': -1,
+          'source': 'worker_estimate',
+          'description': 'Ramesh · Cook',
+        }),
+        Expense.fromJson({
+          ..._expense().toJson(),
+          'id': -2,
+          'source': 'worker_wage',
+          'description': 'Suresh · Helper',
+        }),
+        _expense(),
+      ]);
+      await tester.pumpWidget(
+        _app(ExpenseController(eventId: 1, service: service)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Estimated wage'), findsOneWidget);
+      expect(find.text('Worker wage'), findsOneWidget);
+      expect(find.byIcon(Icons.delete_outline), findsOneWidget);
+      expect(service.deleteCount, 0);
+    },
+  );
   testWidgets('shows empty expense state', (tester) async {
     final controller = ExpenseController(
       eventId: 1,

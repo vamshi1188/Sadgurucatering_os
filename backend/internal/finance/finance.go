@@ -23,6 +23,7 @@ type Entry struct {
 	Description string `json:"description"`
 	Amount      string `json:"amount"`
 	CreatedAt   string `json:"created_at"`
+	Source      string `json:"source,omitempty"`
 }
 
 type Financials struct {
@@ -199,23 +200,28 @@ func (r *Repository) GetFinancials(
 		return Financials{}, ErrNotFound
 	}
 
+	tx, err := r.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+	if err != nil {
+		return Financials{}, err
+	}
+	defer tx.Rollback()
 	result := Financials{
 		EventID:  eventID,
 		Income:   make([]Entry, 0),
 		Expenses: make([]Entry, 0),
 	}
 
-	err = r.db.QueryRowContext(
+	err = tx.QueryRowContext(
 		ctx,
 		`
 		SELECT
-			COALESCE((SELECT SUM(amount) FROM event_income WHERE event_id = $1), 0)::numeric(12,2)::text,
-			COALESCE((SELECT SUM(amount) FROM event_expenses WHERE event_id = $1), 0)::numeric(12,2)::text,
+			COALESCE((SELECT SUM(amount) FROM event_income WHERE event_id = $1), 0)::numeric(24,2)::text,
+			COALESCE((SELECT SUM(amount) FROM event_expenses_with_wages WHERE event_id = $1), 0)::numeric(24,2)::text,
 			(
 				COALESCE((SELECT SUM(amount) FROM event_income WHERE event_id = $1), 0)
 				-
-				COALESCE((SELECT SUM(amount) FROM event_expenses WHERE event_id = $1), 0)
-			)::numeric(12,2)::text
+				COALESCE((SELECT SUM(amount) FROM event_expenses_with_wages WHERE event_id = $1), 0)
+			)::numeric(24,2)::text
 		`,
 		eventID,
 	).Scan(
@@ -227,7 +233,7 @@ func (r *Repository) GetFinancials(
 		return Financials{}, err
 	}
 
-	rows, err := r.db.QueryContext(
+	rows, err := tx.QueryContext(
 		ctx,
 		`
 		SELECT id, event_id, description, amount::text, created_at::text
@@ -261,11 +267,11 @@ func (r *Repository) GetFinancials(
 	}
 	rows.Close()
 
-	rows, err = r.db.QueryContext(
+	rows, err = tx.QueryContext(
 		ctx,
 		`
-		SELECT id, event_id, description, amount::text, created_at::text
-		FROM event_expenses
+		SELECT id, event_id, description, amount::text, created_at::text, source
+		FROM event_expenses_with_wages
 		WHERE event_id = $1
 		ORDER BY id ASC
 		`,
@@ -283,7 +289,7 @@ func (r *Repository) GetFinancials(
 			&entry.EventID,
 			&entry.Description,
 			&entry.Amount,
-			&entry.CreatedAt,
+			&entry.CreatedAt, &entry.Source,
 		); err != nil {
 			return Financials{}, err
 		}
@@ -294,7 +300,7 @@ func (r *Repository) GetFinancials(
 		return Financials{}, err
 	}
 
-	return result, nil
+	return result, tx.Commit()
 }
 
 func (r *Repository) Validate(

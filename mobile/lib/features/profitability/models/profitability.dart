@@ -4,14 +4,16 @@ class Profitability {
     required this.totalIncome,
     required this.totalExpenses,
     required this.netProfit,
+    this.hasEstimates = false,
   });
 
-  static final RegExp _moneyPattern = RegExp(r'^-?(?:0|[1-9]\d{0,9})\.\d{2}$');
+  static final RegExp _moneyPattern = RegExp(r'^-?(?:0|[1-9]\d{0,21})\.\d{2}$');
 
   final int eventId;
   final String totalIncome;
   final String totalExpenses;
   final String netProfit;
+  final bool hasEstimates;
 
   factory Profitability.fromJson(Map<String, dynamic> json) {
     final eventId = json['event_id'];
@@ -41,6 +43,9 @@ class Profitability {
       totalIncome: totalIncome,
       totalExpenses: totalExpenses,
       netProfit: profit,
+      hasEstimates: (json['expenses'] as List).any(
+        (entry) => entry is Map && entry['source'] == 'worker_estimate',
+      ),
     );
   }
 

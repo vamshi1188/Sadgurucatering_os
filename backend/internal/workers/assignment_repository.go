@@ -31,7 +31,7 @@ const assignmentSelect = `
 		ew.notes,
 		ew.created_at,
 		ew.updated_at
-	FROM event_workers ew
+	FROM current_event_workers ew
 	INNER JOIN workers w ON w.id = ew.worker_id
 	CROSS JOIN LATERAL (
 		SELECT COALESCE(SUM(amount), 0.00) AS paid_amount
@@ -164,7 +164,7 @@ func (r *Repository) AssignWorker(
 			notes
 		)
 		VALUES ($1, $2, $3, $4::numeric, $5)
-		ON CONFLICT (event_id, worker_id)
+		ON CONFLICT (event_id, worker_id) WHERE removed_at IS NULL
 		DO NOTHING
 		RETURNING id
 	`,
@@ -205,7 +205,7 @@ func lockAssignment(
 
 	err := tx.QueryRowContext(ctx, `
 		SELECT id
-		FROM event_workers
+		FROM current_event_workers
 		WHERE id = $1
 		FOR UPDATE
 	`, assignmentID).Scan(&id)
@@ -401,4 +401,31 @@ func (r *Repository) GetEventWorkerSummary(
 	}
 
 	return summary, nil
+}
+
+// RemoveAssignment uses the same lock as wage confirmation and payment. The
+// second statement sees any payment committed while waiting for that lock.
+func (r *Repository) RemoveAssignment(ctx context.Context, id int64) error {
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if err := lockAssignment(ctx, tx, id); err != nil {
+		return err
+	}
+	result, err := tx.ExecContext(ctx, `
+ UPDATE event_workers SET removed_at=now(),updated_at=now()
+ WHERE id=$1 AND NOT EXISTS (SELECT FROM worker_payments WHERE event_worker_id=$1)`, id)
+	if err != nil {
+		return err
+	}
+	n, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return ErrAssignmentPaid
+	}
+	return tx.Commit()
 }

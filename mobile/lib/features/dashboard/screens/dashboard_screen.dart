@@ -15,10 +15,7 @@ import '../widgets/dashboard_financial_summary.dart';
 import '../widgets/dashboard_stat_card.dart';
 
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({
-    required this.controller,
-    super.key,
-  });
+  const DashboardScreen({required this.controller, super.key});
 
   final DashboardController controller;
 
@@ -27,10 +24,7 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  String _financialPeriodLabel(
-    AppLocalizations l10n,
-    FinancialPeriod period,
-  ) {
+  String _financialPeriodLabel(AppLocalizations l10n, FinancialPeriod period) {
     switch (period) {
       case FinancialPeriod.today:
         return l10n.today;
@@ -41,10 +35,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
-  String _eventPeriodLabel(
-    AppLocalizations l10n,
-    EventPeriod period,
-  ) {
+  String _eventPeriodLabel(AppLocalizations l10n, EventPeriod period) {
     switch (period) {
       case EventPeriod.today:
         return l10n.today;
@@ -155,14 +146,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 expensesLabel: l10n.totalExpenses,
                 profitLabel: l10n.profit,
               ),
+              if (financial.hasWageEstimates)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    l10n.workCostNote,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
               const SizedBox(height: AppSpacing.extraLarge),
               _SectionHeader(
                 title: l10n.upcomingEvents,
                 trailing: _FilterPill(
-                  label: _eventPeriodLabel(
-                    l10n,
-                    widget.controller.eventPeriod,
-                  ),
+                  label: _eventPeriodLabel(l10n, widget.controller.eventPeriod),
                   items: [
                     PopupMenuItem(
                       value: EventPeriod.today,
@@ -210,9 +206,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 }
 
 class _DashboardIntro extends StatelessWidget {
-  const _DashboardIntro({
-    required this.l10n,
-  });
+  const _DashboardIntro({required this.l10n});
 
   final AppLocalizations l10n;
 
@@ -238,20 +232,20 @@ class _DashboardIntro extends StatelessWidget {
                 Text(
                   l10n.todaysOverview,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: Colors.white.withValues(alpha: 0.85),
-                        fontWeight: FontWeight.w600,
-                      ),
+                    color: Colors.white.withValues(alpha: 0.85),
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 const SizedBox(height: 5),
                 Text(
-                l10n.dashboard,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                    ),
-              ),
+                  l10n.dashboard,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
               ],
             ),
           ),
@@ -351,10 +345,7 @@ class _OverviewGrid extends StatelessWidget {
 }
 
 class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({
-    required this.title,
-    required this.trailing,
-  });
+  const _SectionHeader({required this.title, required this.trailing});
 
   final String title;
   final Widget trailing;
@@ -369,9 +360,8 @@ class _SectionHeader extends StatelessWidget {
             title,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(fontWeight: FontWeight.w800),
           ),
         ),
         const SizedBox(width: AppSpacing.small),
@@ -388,10 +378,8 @@ class _DateLabel extends StatelessWidget {
 
     return Text(
       '${now.day}/${now.month}',
-      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppColors.mutedText,
-          ),
+      style: Theme.of(context).textTheme.bodySmall
+          ?.copyWith(fontWeight: FontWeight.w700, color: AppColors.mutedText),
     );
   }
 }
@@ -419,14 +407,8 @@ class _FilterPill<T> extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadii.medium),
         ),
         child: Container(
-          constraints: const BoxConstraints(
-            minHeight: 44,
-            maxWidth: 145,
-          ),
-          padding: const EdgeInsets.symmetric(
-            horizontal: 13,
-            vertical: 8,
-          ),
+          constraints: const BoxConstraints(minHeight: 44, maxWidth: 145),
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(24),
@@ -442,16 +424,12 @@ class _FilterPill<T> extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(fontWeight: FontWeight.w700),
                 ),
               ),
               const SizedBox(width: 3),
-              const Icon(
-                Icons.keyboard_arrow_down_rounded,
-                size: 19,
-              ),
+              const Icon(Icons.keyboard_arrow_down_rounded, size: 19),
             ],
           ),
         ),

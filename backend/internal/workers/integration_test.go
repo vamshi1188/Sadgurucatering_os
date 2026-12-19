@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -40,9 +41,8 @@ func openWorkerIntegrationDB(t *testing.T) *sql.DB {
 		t.Fatal(err)
 	}
 
-	t.Cleanup(func() {
-		_ = db.Close()
-	})
+	original := db
+	t.Cleanup(func() { _ = original.Close() })
 
 	ctx, cancel := context.WithTimeout(
 		context.Background(),
@@ -86,6 +86,22 @@ func openWorkerIntegrationDB(t *testing.T) *sql.DB {
 		t.Fatal("integration database must be empty")
 	}
 
+	// Isolate each suite while retaining the empty-public-schema guard.
+	schema := fmt.Sprintf("worker_test_%d", time.Now().UnixNano())
+	if _, err := db.ExecContext(ctx, "CREATE SCHEMA "+schema); err != nil {
+		t.Fatal(err)
+	}
+	query := parsed.Query()
+	query.Set("search_path", schema)
+	parsed.RawQuery = query.Encode()
+	databaseURL = parsed.String()
+	scoped, err := sql.Open("postgres", databaseURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = scoped.Close() })
+	db = scoped
+
 	migrationsPath, err := filepath.Abs(
 		"../../migrations",
 	)
@@ -112,9 +128,9 @@ func openWorkerIntegrationDB(t *testing.T) *sql.DB {
 		t.Fatal(err)
 	}
 
-	if version != 8 || dirty {
+	if version != 9 || dirty {
 		t.Fatalf(
-			"expected clean migration version 8, got version=%d dirty=%v",
+			"expected clean migration version 9, got version=%d dirty=%v",
 			version,
 			dirty,
 		)

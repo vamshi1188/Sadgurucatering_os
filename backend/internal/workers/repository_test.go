@@ -40,12 +40,12 @@ func TestCreateWorker(t *testing.T) {
 	role := "Cook"
 
 	mock.ExpectQuery(`INSERT INTO workers`).
-		WithArgs("Ramesh", phone, role).
+		WithArgs("Ramesh", phone, role, nil).
 		WillReturnRows(sqlmock.NewRows([]string{
 			"id",
 			"name",
 			"phone",
-			"default_role",
+			"default_role", "address",
 			"active",
 			"created_at",
 			"updated_at",
@@ -53,7 +53,7 @@ func TestCreateWorker(t *testing.T) {
 			int64(1),
 			"Ramesh",
 			phone,
-			role,
+			role, nil,
 			true,
 			now,
 			now,
@@ -63,7 +63,7 @@ func TestCreateWorker(t *testing.T) {
 		context.Background(),
 		"Ramesh",
 		&phone,
-		&role,
+		&role, nil,
 	)
 
 	if err != nil {
@@ -96,7 +96,7 @@ func TestGetWorkerNotFound(t *testing.T) {
 			"id",
 			"name",
 			"phone",
-			"default_role",
+			"default_role", "address",
 			"active",
 			"created_at",
 			"updated_at",
@@ -199,7 +199,7 @@ func TestDuplicateWorkerAssignment(t *testing.T) {
 
 func expectAssignmentLock(mock sqlmock.Sqlmock) {
 	mock.ExpectQuery(
-		`SELECT id FROM event_workers WHERE id = \$1 FOR UPDATE`,
+		`SELECT id FROM current_event_workers WHERE id = \$1 FOR UPDATE`,
 	).
 		WithArgs(int64(10)).
 		WillReturnRows(

@@ -190,7 +190,7 @@ func (r *Repository) RecordPayment(
 				),
 				FALSE
 			)
-		FROM event_workers ew
+		FROM current_event_workers ew
 		WHERE ew.id = $1
 	`,
 		assignmentID,
@@ -305,7 +305,7 @@ func (r *Repository) ListWorkerPayments(
 	err = tx.QueryRowContext(ctx, `
 		SELECT EXISTS (
 			SELECT 1
-			FROM event_workers
+			FROM current_event_workers
 			WHERE id = $1
 		)
 	`, assignmentID).Scan(&exists)

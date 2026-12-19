@@ -107,7 +107,7 @@ class _EventWorkspaceScreenState extends State<EventWorkspaceScreen> {
     );
 
     if (mounted && result != null) {
-      _showWorkerMessage('Worker assigned successfully');
+      _showWorkerMessage(AppLocalizations.of(context)!.workAssignedSuccess);
     }
   }
 
@@ -135,7 +135,7 @@ class _EventWorkspaceScreenState extends State<EventWorkspaceScreen> {
     );
 
     if (mounted && result != null) {
-      _showWorkerMessage('Worker assignment updated successfully');
+      _showWorkerMessage(AppLocalizations.of(context)!.workEditedSuccess);
     }
   }
 
@@ -163,7 +163,7 @@ class _EventWorkspaceScreenState extends State<EventWorkspaceScreen> {
     );
 
     if (mounted && payment != null) {
-      _showWorkerMessage('Payment recorded successfully');
+      _showWorkerMessage(AppLocalizations.of(context)!.workSuccess);
     }
   }
 
@@ -280,7 +280,7 @@ class _EventWorkspaceScreenState extends State<EventWorkspaceScreen> {
                 ),
                 if (widget.eventWorkerController != null)
                   _WorkspaceTab(
-                    label: 'Workers',
+                    label: AppLocalizations.of(context)!.workers,
                     selected: _selectedModule == 4,
                     onTap: () => setState(() => _selectedModule = 4),
                   ),
@@ -378,7 +378,7 @@ class _EventWorkspaceScreenState extends State<EventWorkspaceScreen> {
       case 3:
         return l10n.profitability;
       case 4:
-        return 'Workers';
+        return AppLocalizations.of(context)!.workers;
       default:
         return l10n.eventOverview;
     }

@@ -161,6 +161,14 @@ class _FinanceScreenState extends State<FinanceScreen> {
                 expensesLabel: l10n.totalExpenses,
                 profitLabel: l10n.netProfit,
               ),
+              if (report.hasWageEstimates)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    l10n.workCostNote,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
               const SizedBox(height: AppSpacing.large),
               _SectionTitle(title: l10n.eventFinancialBreakdown),
               const SizedBox(height: AppSpacing.small),
@@ -271,6 +279,11 @@ class _TransactionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isIncome = transaction.type == 'income';
+    final category = switch (transaction.source) {
+      'worker_estimate' => l10n.workEstimate,
+      'worker_wage' => l10n.workWage,
+      _ => isIncome ? l10n.income : l10n.expenses,
+    };
     final color = isIncome ? Colors.green.shade700 : AppColors.primary;
     return Card(
       margin: const EdgeInsets.only(bottom: AppSpacing.small),
@@ -281,7 +294,7 @@ class _TransactionCard extends StatelessWidget {
         ),
         title: Text(transaction.description),
         subtitle: Text(
-          '${isIncome ? l10n.income : l10n.expenses} · '
+          '$category · '
           '${transaction.eventTitle} · ${transaction.createdAt}',
         ),
         trailing: Text(
