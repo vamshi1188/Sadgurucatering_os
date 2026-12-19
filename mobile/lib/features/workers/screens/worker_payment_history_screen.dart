@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../../../core/design/app_spacing.dart';
@@ -9,6 +8,7 @@ import '../../../core/widgets/loading_view.dart';
 import '../../../localization/app_localizations.dart';
 import '../controllers/event_worker_controller.dart';
 import '../models/worker.dart';
+import '../widgets/workforce_display.dart';
 
 class WorkerPaymentHistoryScreen extends StatefulWidget {
   const WorkerPaymentHistoryScreen({
@@ -34,12 +34,10 @@ class _WorkerPaymentHistoryScreenState
 
   AppError? _error;
 
-  EventWorkerController get controller =>
-      widget.controller;
+  EventWorkerController get controller => widget.controller;
 
   EventWorker get assignment =>
-      controller.findAssignment(widget.assignment.id) ??
-      widget.assignment;
+      controller.findAssignment(widget.assignment.id) ?? widget.assignment;
 
   @override
   void initState() {
@@ -63,9 +61,7 @@ class _WorkerPaymentHistoryScreenState
       _error = null;
     });
 
-    final payments = await controller.loadPayments(
-      widget.assignment.id,
-    );
+    final payments = await controller.loadPayments(widget.assignment.id);
 
     if (!mounted) {
       return;
@@ -90,25 +86,20 @@ class _WorkerPaymentHistoryScreenState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Payment history'),
+        title: Text(AppLocalizations.of(context)!.workPaymentHistory),
         actions: [
           IconButton(
-            tooltip: 'Refresh',
+            tooltip: AppLocalizations.of(context)!.refresh,
             onPressed: _isLoading ? null : _load,
             icon: const Icon(Icons.refresh),
           ),
         ],
       ),
-      body: SafeArea(
-        child: _buildBody(context, l10n),
-      ),
+      body: SafeArea(child: _buildBody(context, l10n)),
     );
   }
 
-  Widget _buildBody(
-    BuildContext context,
-    AppLocalizations l10n,
-  ) {
+  Widget _buildBody(BuildContext context, AppLocalizations l10n) {
     if (_isLoading && _payments == null) {
       return LoadingView(message: l10n.loading);
     }
@@ -118,7 +109,7 @@ class _WorkerPaymentHistoryScreenState
 
       return ErrorView(
         message: error == null
-            ? 'Unable to load payment history'
+            ? AppLocalizations.of(context)!.unknownError
             : localizedAppErrorMessage(l10n, error),
         retryLabel: l10n.retry,
         onRetry: _load,
@@ -135,37 +126,25 @@ class _WorkerPaymentHistoryScreenState
       onRefresh: _load,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(
-          AppSpacing.medium,
-        ),
+        padding: const EdgeInsets.all(AppSpacing.medium),
         children: [
           Card(
             child: Padding(
-              padding: const EdgeInsets.all(
-                AppSpacing.medium,
-              ),
+              padding: const EdgeInsets.all(AppSpacing.medium),
               child: Column(
-                crossAxisAlignment:
-                    CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      const CircleAvatar(
-                        child: Icon(Icons.person_outline),
-                      ),
-                      const SizedBox(
-                        width: AppSpacing.medium,
-                      ),
+                      const CircleAvatar(child: Icon(Icons.person_outline)),
+                      const SizedBox(width: AppSpacing.medium),
                       Expanded(
                         child: Column(
-                          crossAxisAlignment:
-                              CrossAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               assignment.workerName,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleLarge,
+                              style: Theme.of(context).textTheme.titleLarge,
                             ),
                             Text(assignment.workRole),
                           ],
@@ -175,49 +154,38 @@ class _WorkerPaymentHistoryScreenState
                   ),
                   const Divider(),
                   Text(
-                    'Total payments: ${payments.length}',
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodyMedium,
+                    l10n.workPaymentCount(payments.length),
+                    style: Theme.of(context).textTheme.bodyMedium,
                   ),
                 ],
               ),
             ),
           ),
 
-          if (_isLoading)
-            const LinearProgressIndicator(),
+          if (_isLoading) const LinearProgressIndicator(),
 
           const SizedBox(height: AppSpacing.large),
 
           Text(
-            'Payment transactions',
-            style: Theme.of(context)
-                .textTheme
-                .titleMedium,
+            AppLocalizations.of(context)!.workTxList,
+            style: Theme.of(context).textTheme.titleMedium,
           ),
 
           const SizedBox(height: AppSpacing.medium),
 
           if (payments.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(
-                vertical: AppSpacing.extraLarge,
-              ),
+            Padding(
+              padding: EdgeInsets.symmetric(vertical: AppSpacing.extraLarge),
               child: Column(
                 children: [
-                  Icon(
-                    Icons.receipt_long_outlined,
-                    size: 56,
-                  ),
+                  Icon(Icons.receipt_long_outlined, size: 56),
                   SizedBox(height: AppSpacing.medium),
-                  Text('No payments recorded'),
+                  Text(AppLocalizations.of(context)!.workNoPayments),
                 ],
               ),
             ),
 
-          for (final payment in payments)
-            _PaymentHistoryCard(payment: payment),
+          for (final payment in payments) _PaymentHistoryCard(payment: payment),
         ],
       ),
     );
@@ -225,24 +193,9 @@ class _WorkerPaymentHistoryScreenState
 }
 
 class _PaymentHistoryCard extends StatelessWidget {
-  const _PaymentHistoryCard({
-    required this.payment,
-  });
+  const _PaymentHistoryCard({required this.payment});
 
   final WorkerPayment payment;
-
-  String get _methodLabel {
-    switch (payment.paymentMethod) {
-      case WorkerPaymentMethod.cash:
-        return 'Cash';
-      case WorkerPaymentMethod.upi:
-        return 'UPI';
-      case WorkerPaymentMethod.bankTransfer:
-        return 'Bank transfer';
-      case WorkerPaymentMethod.other:
-        return 'Other';
-    }
-  }
 
   IconData get _methodIcon {
     switch (payment.paymentMethod) {
@@ -258,19 +211,14 @@ class _PaymentHistoryCard extends StatelessWidget {
   }
 
   String _recordedAtInIndia(DateTime date) {
-    final indiaTime = date.toUtc().add(
-      const Duration(hours: 5, minutes: 30),
-    );
+    final indiaTime = date.toUtc().add(const Duration(hours: 5, minutes: 30));
 
     final day = indiaTime.day.toString().padLeft(2, '0');
-    final month =
-        indiaTime.month.toString().padLeft(2, '0');
+    final month = indiaTime.month.toString().padLeft(2, '0');
     final year = indiaTime.year;
 
-    final hour =
-        indiaTime.hour.toString().padLeft(2, '0');
-    final minute =
-        indiaTime.minute.toString().padLeft(2, '0');
+    final hour = indiaTime.hour.toString().padLeft(2, '0');
+    final minute = indiaTime.minute.toString().padLeft(2, '0');
 
     return '$day-$month-$year $hour:$minute IST';
   }
@@ -280,43 +228,38 @@ class _PaymentHistoryCard extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Card(
-      margin: const EdgeInsets.only(
-        bottom: AppSpacing.medium,
-      ),
+      margin: const EdgeInsets.only(bottom: AppSpacing.medium),
       child: Padding(
-        padding: const EdgeInsets.all(
-          AppSpacing.medium,
-        ),
+        padding: const EdgeInsets.all(AppSpacing.medium),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
                 CircleAvatar(
-                  backgroundColor:
-                      theme.colorScheme.primaryContainer,
+                  backgroundColor: theme.colorScheme.primaryContainer,
                   child: Icon(
                     _methodIcon,
-                    color:
-                        theme.colorScheme.onPrimaryContainer,
+                    color: theme.colorScheme.onPrimaryContainer,
                   ),
                 ),
-                const SizedBox(
-                  width: AppSpacing.medium,
-                ),
+                const SizedBox(width: AppSpacing.medium),
                 Expanded(
                   child: Column(
-                    crossAxisAlignment:
-                        CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '₹${payment.amount}',
-                        style: theme.textTheme.titleLarge
-                            ?.copyWith(
+                        inr(payment.amount),
+                        style: theme.textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      Text(_methodLabel),
+                      Text(
+                        methodName(
+                          AppLocalizations.of(context)!,
+                          payment.paymentMethod,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -331,13 +274,13 @@ class _PaymentHistoryCard extends StatelessWidget {
 
             _detailRow(
               context,
-              'Payment date',
+              AppLocalizations.of(context)!.workDate,
               payment.paymentDate,
             ),
 
             _detailRow(
               context,
-              'Transaction ID',
+              AppLocalizations.of(context)!.workTransaction,
               '#${payment.id}',
             ),
 
@@ -345,13 +288,13 @@ class _PaymentHistoryCard extends StatelessWidget {
                 payment.paymentReference!.isNotEmpty)
               _detailRow(
                 context,
-                'Reference',
+                AppLocalizations.of(context)!.workReference,
                 payment.paymentReference!,
               ),
 
             _detailRow(
               context,
-              'Recorded at',
+              AppLocalizations.of(context)!.workRecorded,
               _recordedAtInIndia(payment.createdAt),
             ),
 
@@ -359,20 +302,18 @@ class _PaymentHistoryCard extends StatelessWidget {
 
             ExpansionTile(
               tilePadding: EdgeInsets.zero,
-              childrenPadding: const EdgeInsets.only(
-                bottom: AppSpacing.small,
-              ),
-              title: const Text('Transaction details'),
+              childrenPadding: const EdgeInsets.only(bottom: AppSpacing.small),
+              title: Text(AppLocalizations.of(context)!.workTxDetails),
               children: [
                 _detailRow(
                   context,
-                  'Recorded by user',
+                  AppLocalizations.of(context)!.workRecorder,
                   payment.recordedBy?.toString() ?? '—',
                 ),
                 Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    'Request ID',
+                    AppLocalizations.of(context)!.workRequest,
                     style: theme.textTheme.bodySmall,
                   ),
                 ),
@@ -392,34 +333,21 @@ class _PaymentHistoryCard extends StatelessWidget {
     );
   }
 
-  Widget _detailRow(
-    BuildContext context,
-    String label,
-    String value,
-  ) {
+  Widget _detailRow(BuildContext context, String label, String value) {
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        vertical: 5,
-      ),
+      padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: Text(
-              label,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall,
-            ),
+            child: Text(label, style: Theme.of(context).textTheme.bodySmall),
           ),
           const SizedBox(width: AppSpacing.small),
           Expanded(
             child: Text(
               value,
               textAlign: TextAlign.end,
-              style: const TextStyle(
-                fontWeight: FontWeight.w500,
-              ),
+              style: const TextStyle(fontWeight: FontWeight.w500),
             ),
           ),
         ],

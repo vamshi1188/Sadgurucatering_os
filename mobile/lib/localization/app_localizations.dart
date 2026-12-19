@@ -997,6 +997,875 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sadguru Catering OS helps manage catering events, finances, and business operations.'**
   String get aboutDescription;
+
+  /// No description provided for @workers.
+  ///
+  /// In en, this message translates to:
+  /// **'Workers'**
+  String get workers;
+
+  /// No description provided for @addWorker.
+  ///
+  /// In en, this message translates to:
+  /// **'Add worker'**
+  String get addWorker;
+
+  /// No description provided for @editWorker.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit worker'**
+  String get editWorker;
+
+  /// No description provided for @workerDirectory.
+  ///
+  /// In en, this message translates to:
+  /// **'Worker directory'**
+  String get workerDirectory;
+
+  /// No description provided for @workerName.
+  ///
+  /// In en, this message translates to:
+  /// **'Worker name'**
+  String get workerName;
+
+  /// No description provided for @workerProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Worker profile'**
+  String get workerProfile;
+
+  /// No description provided for @searchWorkers.
+  ///
+  /// In en, this message translates to:
+  /// **'Search workers'**
+  String get searchWorkers;
+
+  /// No description provided for @workerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Name, phone or role'**
+  String get workerHint;
+
+  /// No description provided for @workerRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Default role (optional)'**
+  String get workerRole;
+
+  /// No description provided for @workerPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number (optional)'**
+  String get workerPhone;
+
+  /// No description provided for @roleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Cook, helper, driver'**
+  String get roleHint;
+
+  /// No description provided for @workerRegistered.
+  ///
+  /// In en, this message translates to:
+  /// **'Worker registered successfully'**
+  String get workerRegistered;
+
+  /// No description provided for @workerUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Worker updated successfully'**
+  String get workerUpdated;
+
+  /// No description provided for @workerInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'Inactive workers cannot be assigned to new events.'**
+  String get workerInactive;
+
+  /// No description provided for @selectWorker.
+  ///
+  /// In en, this message translates to:
+  /// **'Select worker'**
+  String get selectWorker;
+
+  /// No description provided for @activeOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Active workers only'**
+  String get activeOnly;
+
+  /// No description provided for @alreadyAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Already assigned'**
+  String get alreadyAssigned;
+
+  /// No description provided for @workerCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} workers'**
+  String workerCount(int count);
+
+  /// No description provided for @workerRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'This field is required'**
+  String get workerRequired;
+
+  /// No description provided for @maxCharacters.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at most {count} characters'**
+  String maxCharacters(int count);
+
+  /// No description provided for @noWorkers.
+  ///
+  /// In en, this message translates to:
+  /// **'No workers found'**
+  String get noWorkers;
+
+  /// No description provided for @refresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get refresh;
+
+  /// No description provided for @workPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Reporting period'**
+  String get workPeriod;
+
+  /// No description provided for @lastWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Last week'**
+  String get lastWeek;
+
+  /// No description provided for @lastMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Last month'**
+  String get lastMonth;
+
+  /// No description provided for @lastYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Last year'**
+  String get lastYear;
+
+  /// No description provided for @workDates.
+  ///
+  /// In en, this message translates to:
+  /// **'{start} – {end}'**
+  String workDates(String start, String end);
+
+  /// No description provided for @workFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter'**
+  String get workFilter;
+
+  /// No description provided for @workSort.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort by'**
+  String get workSort;
+
+  /// No description provided for @workAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get workAll;
+
+  /// No description provided for @workEarned.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed earnings'**
+  String get workEarned;
+
+  /// No description provided for @workPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid against these assignments'**
+  String get workPaid;
+
+  /// No description provided for @workOwed.
+  ///
+  /// In en, this message translates to:
+  /// **'Still due for these assignments'**
+  String get workOwed;
+
+  /// No description provided for @workCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments by payment date'**
+  String get workCash;
+
+  /// No description provided for @workLifetime.
+  ///
+  /// In en, this message translates to:
+  /// **'All-time outstanding'**
+  String get workLifetime;
+
+  /// No description provided for @workDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Report details'**
+  String get workDetails;
+
+  /// No description provided for @workScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Earnings use event dates. Balances include all payments recorded to date. Work counts use confirmed wages for events through today.'**
+  String get workScope;
+
+  /// No description provided for @workRegistered.
+  ///
+  /// In en, this message translates to:
+  /// **'Registered workers'**
+  String get workRegistered;
+
+  /// No description provided for @workAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned workers'**
+  String get workAssigned;
+
+  /// No description provided for @workConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Workers who worked'**
+  String get workConfirmed;
+
+  /// No description provided for @assignedEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned events'**
+  String get assignedEvents;
+
+  /// No description provided for @workedEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'Events worked'**
+  String get workedEvents;
+
+  /// No description provided for @workAssignments.
+  ///
+  /// In en, this message translates to:
+  /// **'Assignments'**
+  String get workAssignments;
+
+  /// No description provided for @workConfirmedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed assignments'**
+  String get workConfirmedCount;
+
+  /// No description provided for @workAgreed.
+  ///
+  /// In en, this message translates to:
+  /// **'Agreed wages'**
+  String get workAgreed;
+
+  /// No description provided for @workUnconfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unconfirmed wages'**
+  String get workUnconfirmed;
+
+  /// No description provided for @workOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Unconfirmed assignments'**
+  String get workOpen;
+
+  /// No description provided for @workAgreedOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Agreed, awaiting confirmation'**
+  String get workAgreedOpen;
+
+  /// No description provided for @workAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Average per confirmed assignment'**
+  String get workAverage;
+
+  /// No description provided for @workHighest.
+  ///
+  /// In en, this message translates to:
+  /// **'Highest event wage'**
+  String get workHighest;
+
+  /// No description provided for @workOutstanding.
+  ///
+  /// In en, this message translates to:
+  /// **'Outstanding wages'**
+  String get workOutstanding;
+
+  /// No description provided for @workRankings.
+  ///
+  /// In en, this message translates to:
+  /// **'Top workers'**
+  String get workRankings;
+
+  /// No description provided for @workTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Top {count}'**
+  String workTop(int count);
+
+  /// No description provided for @workLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get workLimit;
+
+  /// No description provided for @workAnalytics.
+  ///
+  /// In en, this message translates to:
+  /// **'Earnings trends'**
+  String get workAnalytics;
+
+  /// No description provided for @workActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent activity'**
+  String get workActivity;
+
+  /// No description provided for @workOldest.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest outstanding event'**
+  String get workOldest;
+
+  /// No description provided for @workUnpaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpaid assignments'**
+  String get workUnpaid;
+
+  /// No description provided for @workPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Partially paid assignments'**
+  String get workPartial;
+
+  /// No description provided for @workHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Event history'**
+  String get workHistory;
+
+  /// No description provided for @workRegisteredOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Registered on {date}'**
+  String workRegisteredOn(String date);
+
+  /// No description provided for @workStale.
+  ///
+  /// In en, this message translates to:
+  /// **'These figures may be out of date. Refresh before making changes.'**
+  String get workStale;
+
+  /// No description provided for @workEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching records for this period'**
+  String get workEmpty;
+
+  /// No description provided for @workRank.
+  ///
+  /// In en, this message translates to:
+  /// **'Rank {rank} · {name}'**
+  String workRank(int rank, String name);
+
+  /// No description provided for @workID.
+  ///
+  /// In en, this message translates to:
+  /// **'Worker ID {id}'**
+  String workID(int id);
+
+  /// No description provided for @workProfileLink.
+  ///
+  /// In en, this message translates to:
+  /// **'View profile'**
+  String get workProfileLink;
+
+  /// No description provided for @workDueLink.
+  ///
+  /// In en, this message translates to:
+  /// **'View unpaid assignments'**
+  String get workDueLink;
+
+  /// No description provided for @workUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Last activity {date}'**
+  String workUpdated(String date);
+
+  /// No description provided for @workNotConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not confirmed'**
+  String get workNotConfirmed;
+
+  /// No description provided for @workUnpaidStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpaid'**
+  String get workUnpaidStatus;
+
+  /// No description provided for @workPartialStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Partial'**
+  String get workPartialStatus;
+
+  /// No description provided for @workPaidStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get workPaidStatus;
+
+  /// No description provided for @workSign.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a payment that has already been made. This does not transfer money.'**
+  String get workSign;
+
+  /// No description provided for @workRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record payment'**
+  String get workRecord;
+
+  /// No description provided for @workPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Record worker payment'**
+  String get workPay;
+
+  /// No description provided for @workPaymentHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment history'**
+  String get workPaymentHistory;
+
+  /// No description provided for @workTransaction.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction ID'**
+  String get workTransaction;
+
+  /// No description provided for @workReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference'**
+  String get workReference;
+
+  /// No description provided for @workRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded at'**
+  String get workRecorded;
+
+  /// No description provided for @workRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Request ID'**
+  String get workRequest;
+
+  /// No description provided for @workRecorder.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded by user'**
+  String get workRecorder;
+
+  /// No description provided for @workMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment method'**
+  String get workMethod;
+
+  /// No description provided for @workDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment date'**
+  String get workDate;
+
+  /// No description provided for @workDateValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment date {date}'**
+  String workDateValue(String date);
+
+  /// No description provided for @methodCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash'**
+  String get methodCash;
+
+  /// No description provided for @methodUPI.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI'**
+  String get methodUPI;
+
+  /// No description provided for @methodBank.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank transfer'**
+  String get methodBank;
+
+  /// No description provided for @methodOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get methodOther;
+
+  /// No description provided for @workSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment recorded successfully'**
+  String get workSuccess;
+
+  /// No description provided for @workConfirmPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm payment record'**
+  String get workConfirmPayment;
+
+  /// No description provided for @workConfirmDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\n{amount} · {method}\n{date}\n\nConfirm this payment has already been made.'**
+  String workConfirmDetails(
+    String name,
+    String amount,
+    String method,
+    String date,
+  );
+
+  /// No description provided for @workFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Use full balance'**
+  String get workFull;
+
+  /// No description provided for @workPaymentAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment amount'**
+  String get workPaymentAmount;
+
+  /// No description provided for @workLimitAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment cannot exceed {amount}'**
+  String workLimitAmount(String amount);
+
+  /// No description provided for @workPaidAlready.
+  ///
+  /// In en, this message translates to:
+  /// **'Already paid'**
+  String get workPaidAlready;
+
+  /// No description provided for @workRefHint.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI reference or receipt'**
+  String get workRefHint;
+
+  /// No description provided for @workOptionalRef.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference (optional)'**
+  String get workOptionalRef;
+
+  /// No description provided for @workRecovery.
+  ///
+  /// In en, this message translates to:
+  /// **'Unresolved payment'**
+  String get workRecovery;
+
+  /// No description provided for @workRecoveryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This record may already exist. Do not pay again. Check history or retry only the original record.'**
+  String get workRecoveryHint;
+
+  /// No description provided for @workRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry original record'**
+  String get workRetry;
+
+  /// No description provided for @workCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check payment history'**
+  String get workCheck;
+
+  /// No description provided for @workStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot verify saved payment details. Recording is paused. Check again before continuing.'**
+  String get workStorage;
+
+  /// No description provided for @workReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review payment'**
+  String get workReview;
+
+  /// No description provided for @workIntent.
+  ///
+  /// In en, this message translates to:
+  /// **'Assignment {id} · {amount} · {date}'**
+  String workIntent(int id, String amount, String date);
+
+  /// No description provided for @workRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment was not recorded. Review the current balance.'**
+  String get workRejected;
+
+  /// No description provided for @workHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolve the pending payment before editing assignments.'**
+  String get workHold;
+
+  /// No description provided for @workAssignedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Worker assigned successfully'**
+  String get workAssignedSuccess;
+
+  /// No description provided for @workEditedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Worker assignment updated successfully'**
+  String get workEditedSuccess;
+
+  /// No description provided for @assignWorker.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign worker'**
+  String get assignWorker;
+
+  /// No description provided for @workSearchAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Search assigned workers'**
+  String get workSearchAssigned;
+
+  /// No description provided for @workSearchCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{shown} of {total} workers'**
+  String workSearchCount(int shown, int total);
+
+  /// No description provided for @workWageWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} unconfirmed assignments are excluded from earnings and balances.'**
+  String workWageWarning(int count);
+
+  /// No description provided for @workNoneAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'No workers assigned to this event'**
+  String get workNoneAssigned;
+
+  /// No description provided for @workWages.
+  ///
+  /// In en, this message translates to:
+  /// **'Worker wages'**
+  String get workWages;
+
+  /// No description provided for @workEditAssignment.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit assignment'**
+  String get workEditAssignment;
+
+  /// No description provided for @workConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm wages'**
+  String get workConfirm;
+
+  /// No description provided for @workConfirmHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm the actual amount earned by the worker.'**
+  String get workConfirmHint;
+
+  /// No description provided for @workConfirmLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Earned wages can be confirmed after the worker is assigned.'**
+  String get workConfirmLater;
+
+  /// No description provided for @workMinWage.
+  ///
+  /// In en, this message translates to:
+  /// **'Wages cannot be below {amount} already paid'**
+  String workMinWage(String amount);
+
+  /// No description provided for @workUseAgreed.
+  ///
+  /// In en, this message translates to:
+  /// **'Use agreed wage'**
+  String get workUseAgreed;
+
+  /// No description provided for @workNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes (optional)'**
+  String get workNotes;
+
+  /// No description provided for @workInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Work details or instructions'**
+  String get workInstructions;
+
+  /// No description provided for @workRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Work role'**
+  String get workRole;
+
+  /// No description provided for @workNewAssignment.
+  ///
+  /// In en, this message translates to:
+  /// **'New event assignment'**
+  String get workNewAssignment;
+
+  /// No description provided for @workExistingAssignment.
+  ///
+  /// In en, this message translates to:
+  /// **'Existing event worker'**
+  String get workExistingAssignment;
+
+  /// No description provided for @workPaymentCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments recorded {count}'**
+  String workPaymentCount(int count);
+
+  /// No description provided for @workNoPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'No payments recorded'**
+  String get workNoPayments;
+
+  /// No description provided for @workTxDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction details'**
+  String get workTxDetails;
+
+  /// No description provided for @workTxList.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment transactions'**
+  String get workTxList;
+
+  /// No description provided for @workBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending wages'**
+  String get workBalance;
+
+  /// No description provided for @workSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid to workers'**
+  String get workSpent;
+
+  /// No description provided for @workLifetimeEarned.
+  ///
+  /// In en, this message translates to:
+  /// **'Lifetime earnings'**
+  String get workLifetimeEarned;
+
+  /// No description provided for @workByWorker.
+  ///
+  /// In en, this message translates to:
+  /// **'Earnings by worker'**
+  String get workByWorker;
+
+  /// No description provided for @workMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get workMore;
+
+  /// No description provided for @workReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports'**
+  String get workReports;
+
+  /// No description provided for @workEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated wage'**
+  String get workEstimate;
+
+  /// No description provided for @workWage.
+  ///
+  /// In en, this message translates to:
+  /// **'Worker wage'**
+  String get workWage;
+
+  /// No description provided for @workCostNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses include estimated wages until you confirm them in Workers.'**
+  String get workCostNote;
+
+  /// No description provided for @workAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get workAddress;
+
+  /// No description provided for @workRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from event'**
+  String get workRemove;
+
+  /// No description provided for @workRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this assignment and its wage from the event, earnings and expenses? The worker profile will stay.'**
+  String get workRemoveConfirm;
+
+  /// No description provided for @workRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Worker removed from this event'**
+  String get workRemoved;
+
+  /// No description provided for @workLatest.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest assignment'**
+  String get workLatest;
+
+  /// No description provided for @workCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Wage cost incl. estimates'**
+  String get workCost;
 }
 
 class _AppLocalizationsDelegate

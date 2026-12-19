@@ -225,15 +225,16 @@ func TestRepositoryGetFinancials(t *testing.T) {
 		WithArgs(int64(1)).
 		WillReturnRows(sqlmock.NewRows([]string{"exists"}).AddRow(true))
 
+	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(
 		`SELECT
-			COALESCE((SELECT SUM(amount) FROM event_income WHERE event_id = $1), 0)::numeric(12,2)::text,
-			COALESCE((SELECT SUM(amount) FROM event_expenses WHERE event_id = $1), 0)::numeric(12,2)::text,
+			COALESCE((SELECT SUM(amount) FROM event_income WHERE event_id = $1), 0)::numeric(24,2)::text,
+			COALESCE((SELECT SUM(amount) FROM event_expenses_with_wages WHERE event_id = $1), 0)::numeric(24,2)::text,
 			(
 				COALESCE((SELECT SUM(amount) FROM event_income WHERE event_id = $1), 0)
 				-
-				COALESCE((SELECT SUM(amount) FROM event_expenses WHERE event_id = $1), 0)
-			)::numeric(12,2)::text`,
+				COALESCE((SELECT SUM(amount) FROM event_expenses_with_wages WHERE event_id = $1), 0)
+			)::numeric(24,2)::text`,
 	)).
 		WithArgs(int64(1)).
 		WillReturnRows(sqlmock.NewRows(
@@ -258,22 +259,23 @@ func TestRepositoryGetFinancials(t *testing.T) {
 		))
 
 	mock.ExpectQuery(regexp.QuoteMeta(
-		`SELECT id, event_id, description, amount::text, created_at::text
-		 FROM event_expenses
+		`SELECT id, event_id, description, amount::text, created_at::text, source
+		 FROM event_expenses_with_wages
 		 WHERE event_id = $1
 		 ORDER BY id`,
 	)).
 		WithArgs(int64(1)).
 		WillReturnRows(sqlmock.NewRows(
-			[]string{"id", "event_id", "description", "amount", "created_at"},
+			[]string{"id", "event_id", "description", "amount", "created_at", "source"},
 		).AddRow(
 			int64(1),
 			int64(1),
 			"Food supplies",
 			"18000.00",
-			"2026-09-02 11:00:00+00",
+			"2026-09-02 11:00:00+00", "",
 		))
 
+	mock.ExpectCommit()
 	financials, err := repo.GetFinancials(context.Background(), 1)
 	if err != nil {
 		t.Fatalf("GetFinancials() error = %v", err)

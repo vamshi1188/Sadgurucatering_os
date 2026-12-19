@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../../../core/design/app_spacing.dart';
@@ -26,12 +25,10 @@ class WorkerAssignmentScreen extends StatefulWidget {
   final EventWorker? assignment;
 
   @override
-  State<WorkerAssignmentScreen> createState() =>
-      _WorkerAssignmentScreenState();
+  State<WorkerAssignmentScreen> createState() => _WorkerAssignmentScreenState();
 }
 
-class _WorkerAssignmentScreenState
-    extends State<WorkerAssignmentScreen> {
+class _WorkerAssignmentScreenState extends State<WorkerAssignmentScreen> {
   final _formKey = GlobalKey<FormState>();
 
   late final TextEditingController _roleController;
@@ -44,20 +41,16 @@ class _WorkerAssignmentScreenState
   bool _saving = false;
   String? _errorMessage;
 
-  EventWorkerController get controller =>
-      widget.controller;
+  EventWorkerController get controller => widget.controller;
 
   bool get _isEditing => widget.assignment != null;
 
   String get _workerName =>
-      widget.assignment?.workerName ??
-      widget.worker!.name;
+      widget.assignment?.workerName ?? widget.worker!.name;
 
-  String get _paidAmount =>
-      widget.assignment?.paidAmount ?? '0.00';
+  String get _paidAmount => widget.assignment?.paidAmount ?? '0.00';
 
-  bool get _hasPayments =>
-      (_toPaise(_paidAmount) ?? 0) > 0;
+  bool get _hasPayments => (_toPaise(_paidAmount) ?? 0) > 0;
 
   bool get _canSave =>
       widget.canEdit &&
@@ -74,9 +67,7 @@ class _WorkerAssignmentScreenState
     final assignment = widget.assignment;
 
     _roleController = TextEditingController(
-      text: assignment?.workRole ??
-          widget.worker?.defaultRole ??
-          '',
+      text: assignment?.workRole ?? widget.worker?.defaultRole ?? '',
     );
 
     _agreedWageController = TextEditingController(
@@ -87,12 +78,9 @@ class _WorkerAssignmentScreenState
       text: assignment?.earnedWage ?? '',
     );
 
-    _notesController = TextEditingController(
-      text: assignment?.notes ?? '',
-    );
+    _notesController = TextEditingController(text: assignment?.notes ?? '');
 
-    _confirmWages =
-        assignment?.isWageConfirmed ?? false;
+    _confirmWages = assignment?.isWageConfirmed ?? false;
   }
 
   @override
@@ -110,9 +98,7 @@ class _WorkerAssignmentScreenState
   int? _toPaise(String value) {
     final text = value.trim();
 
-    if (!RegExp(
-      r'^[0-9]{1,10}(\.[0-9]{1,2})?$',
-    ).hasMatch(text)) {
+    if (!RegExp(r'^[0-9]{1,10}(\.[0-9]{1,2})?$').hasMatch(text)) {
       return null;
     }
 
@@ -120,9 +106,7 @@ class _WorkerAssignmentScreenState
 
     final rupees = int.parse(parts[0]);
 
-    final paise = parts.length == 2
-        ? int.parse(parts[1].padRight(2, '0'))
-        : 0;
+    final paise = parts.length == 2 ? int.parse(parts[1].padRight(2, '0')) : 0;
 
     return rupees * 100 + paise;
   }
@@ -131,11 +115,11 @@ class _WorkerAssignmentScreenState
     final text = value?.trim() ?? '';
 
     if (text.isEmpty) {
-      return 'Enter the worker role';
+      return AppLocalizations.of(context)!.workerRequired;
     }
 
     if (text.runes.length > 80) {
-      return 'Maximum 80 characters allowed';
+      return AppLocalizations.of(context)!.maxCharacters(80);
     }
 
     return null;
@@ -143,7 +127,7 @@ class _WorkerAssignmentScreenState
 
   String? _validateWage(String? value) {
     if (_toPaise(value ?? '') == null) {
-      return 'Enter a valid wage with up to two decimal places';
+      return AppLocalizations.of(context)!.invalidAmount;
     }
 
     return null;
@@ -153,13 +137,13 @@ class _WorkerAssignmentScreenState
     final amount = _toPaise(value ?? '');
 
     if (amount == null) {
-      return 'Enter valid earned wages';
+      return AppLocalizations.of(context)!.invalidAmount;
     }
 
     final alreadyPaid = _toPaise(_paidAmount) ?? 0;
 
     if (amount < alreadyPaid) {
-      return 'Earned wages cannot be below ₹$_paidAmount already paid';
+      return AppLocalizations.of(context)!.workMinWage('₹$_paidAmount');
     }
 
     return null;
@@ -167,7 +151,7 @@ class _WorkerAssignmentScreenState
 
   String? _validateNotes(String? value) {
     if ((value?.trim() ?? '').runes.length > 500) {
-      return 'Maximum 500 characters allowed';
+      return AppLocalizations.of(context)!.maxCharacters(500);
     }
 
     return null;
@@ -177,17 +161,14 @@ class _WorkerAssignmentScreenState
     setState(() {
       _confirmWages = value;
 
-      if (value &&
-          _earnedWageController.text.trim().isEmpty) {
-        _earnedWageController.text =
-            _agreedWageController.text.trim();
+      if (value && _earnedWageController.text.trim().isEmpty) {
+        _earnedWageController.text = _agreedWageController.text.trim();
       }
     });
   }
 
   Future<void> _save() async {
-    if (!_canSave ||
-        !(_formKey.currentState?.validate() ?? false)) {
+    if (!_canSave || !(_formKey.currentState?.validate() ?? false)) {
       return;
     }
 
@@ -201,13 +182,11 @@ class _WorkerAssignmentScreenState
     });
 
     final role = _roleController.text.trim();
-    final agreedWage =
-        _agreedWageController.text.trim();
+    final agreedWage = _agreedWageController.text.trim();
 
     final notesText = _notesController.text.trim();
 
-    final notes =
-        notesText.isEmpty ? null : notesText;
+    final notes = notesText.isEmpty ? null : notesText;
 
     final EventWorker? saved;
 
@@ -216,9 +195,7 @@ class _WorkerAssignmentScreenState
         assignmentId: widget.assignment!.id,
         workRole: role,
         agreedWage: agreedWage,
-        earnedWage: _confirmWages
-            ? _earnedWageController.text.trim()
-            : null,
+        earnedWage: _confirmWages ? _earnedWageController.text.trim() : null,
         notes: notes,
       );
     } else {
@@ -245,7 +222,7 @@ class _WorkerAssignmentScreenState
       _saving = false;
 
       _errorMessage = error == null
-          ? 'Unable to save assignment'
+          ? AppLocalizations.of(context)!.unknownError
           : localizedAppErrorMessage(l10n, error);
     });
   }
@@ -265,17 +242,15 @@ class _WorkerAssignmentScreenState
             appBar: AppBar(
               title: Text(
                 _isEditing
-                    ? 'Edit worker assignment'
-                    : 'Assign worker',
+                    ? AppLocalizations.of(context)!.workEditAssignment
+                    : AppLocalizations.of(context)!.assignWorker,
               ),
             ),
             body: SafeArea(
               child: Form(
                 key: _formKey,
                 child: ListView(
-                  padding: const EdgeInsets.all(
-                    AppSpacing.medium,
-                  ),
+                  padding: const EdgeInsets.all(AppSpacing.medium),
                   children: [
                     Card(
                       child: ListTile(
@@ -285,43 +260,38 @@ class _WorkerAssignmentScreenState
                         title: Text(_workerName),
                         subtitle: Text(
                           _isEditing
-                              ? 'Existing event worker'
-                              : 'New event assignment',
+                              ? AppLocalizations.of(context)!
+                                    .workExistingAssignment
+                              : AppLocalizations.of(context)!.workNewAssignment,
                         ),
                       ),
                     ),
 
-                    const SizedBox(
-                      height: AppSpacing.large,
-                    ),
+                    const SizedBox(height: AppSpacing.large),
 
                     TextFormField(
                       controller: _roleController,
                       enabled: enabled,
-                      textCapitalization:
-                          TextCapitalization.words,
+                      textCapitalization: TextCapitalization.words,
                       textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(
-                        labelText: 'Work role',
-                        hintText: 'Cook, helper, driver',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context)!.workRole,
+                        hintText: AppLocalizations.of(context)!.roleHint,
                         border: OutlineInputBorder(),
                       ),
                       validator: _validateRole,
                     ),
 
-                    const SizedBox(
-                      height: AppSpacing.medium,
-                    ),
+                    const SizedBox(height: AppSpacing.medium),
 
                     TextFormField(
                       controller: _agreedWageController,
                       enabled: enabled,
-                      keyboardType:
-                          const TextInputType.numberWithOptions(
+                      keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
-                      decoration: const InputDecoration(
-                        labelText: 'Agreed wage',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context)!.workAgreed,
                         prefixText: '₹ ',
                         border: OutlineInputBorder(),
                       ),
@@ -329,16 +299,13 @@ class _WorkerAssignmentScreenState
                     ),
 
                     if (_isEditing) ...[
-                      const SizedBox(
-                        height: AppSpacing.medium,
-                      ),
+                      const SizedBox(height: AppSpacing.medium),
 
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: const Text('Confirm earned wages'),
-                        subtitle: const Text(
-                          'Confirm the actual amount earned '
-                          'by the worker.',
+                        title: Text(AppLocalizations.of(context)!.workConfirm),
+                        subtitle: Text(
+                          AppLocalizations.of(context)!.workConfirmHint,
                         ),
                         value: _confirmWages,
                         onChanged: enabled && !_hasPayments
@@ -347,73 +314,58 @@ class _WorkerAssignmentScreenState
                       ),
 
                       if (_confirmWages) ...[
-                        const SizedBox(
-                          height: AppSpacing.small,
-                        ),
+                        const SizedBox(height: AppSpacing.small),
 
                         TextFormField(
                           controller: _earnedWageController,
                           enabled: enabled,
-                          keyboardType:
-                              const TextInputType.numberWithOptions(
+                          keyboardType: const TextInputType.numberWithOptions(
                             decimal: true,
                           ),
-                          decoration: const InputDecoration(
-                            labelText: 'Earned wages',
+                          decoration: InputDecoration(
+                            labelText: AppLocalizations.of(context)!.workEarned,
                             prefixText: '₹ ',
                             border: OutlineInputBorder(),
                           ),
                           validator: _validateEarnedWage,
                         ),
 
-                        const SizedBox(
-                          height: AppSpacing.small,
-                        ),
+                        const SizedBox(height: AppSpacing.small),
 
                         Text(
-                          'Already paid: ₹$_paidAmount',
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodyMedium,
+                          '${l10n.workPaidAlready} · ₹$_paidAmount',
+                          style: Theme.of(context).textTheme.bodyMedium,
                         ),
 
                         TextButton.icon(
                           onPressed: enabled
                               ? () {
                                   _earnedWageController.text =
-                                      _agreedWageController
-                                          .text
-                                          .trim();
+                                      _agreedWageController.text.trim();
                                 }
                               : null,
                           icon: const Icon(Icons.copy),
-                          label: const Text(
-                            'Use agreed wage',
+                          label: Text(
+                            AppLocalizations.of(context)!.workUseAgreed,
                           ),
                         ),
                       ],
                     ] else ...[
-                      const SizedBox(
-                        height: AppSpacing.medium,
-                      ),
+                      const SizedBox(height: AppSpacing.medium),
 
-                      const Text(
-                        'Earned wages can be confirmed '
-                        'after the worker is assigned.',
-                      ),
+                      Text(AppLocalizations.of(context)!.workConfirmLater),
                     ],
 
-                    const SizedBox(
-                      height: AppSpacing.medium,
-                    ),
+                    const SizedBox(height: AppSpacing.medium),
 
                     TextFormField(
                       controller: _notesController,
                       enabled: enabled,
                       maxLines: 3,
-                      decoration: const InputDecoration(
-                        labelText: 'Notes (optional)',
-                        hintText: 'Work details or instructions',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context)!.workNotes,
+                        hintText: AppLocalizations.of(context)!
+                            .workInstructions,
                         border: OutlineInputBorder(),
                         alignLabelWithHint: true,
                       ),
@@ -421,49 +373,31 @@ class _WorkerAssignmentScreenState
                     ),
 
                     if (_errorMessage != null) ...[
-                      const SizedBox(
-                        height: AppSpacing.medium,
-                      ),
+                      const SizedBox(height: AppSpacing.medium),
                       Text(
                         _errorMessage!,
                         style: TextStyle(
-                          color: Theme.of(context)
-                              .colorScheme
-                              .error,
+                          color: Theme.of(context).colorScheme.error,
                         ),
                       ),
                     ],
 
                     if (controller.isStale) ...[
-                      const SizedBox(
-                        height: AppSpacing.medium,
-                      ),
-                      const Text(
-                        'Return to the Workers tab and refresh '
-                        'before making further changes.',
-                      ),
+                      const SizedBox(height: AppSpacing.medium),
+                      Text(AppLocalizations.of(context)!.workStale),
                     ],
 
                     if (controller.hasPendingPayment) ...[
-                      const SizedBox(
-                        height: AppSpacing.medium,
-                      ),
-                      const Text(
-                        'Resolve the pending payment before '
-                        'editing assignments.',
-                      ),
+                      const SizedBox(height: AppSpacing.medium),
+                      Text(AppLocalizations.of(context)!.workHold),
                     ],
 
                     if (_saving) ...[
-                      const SizedBox(
-                        height: AppSpacing.medium,
-                      ),
+                      const SizedBox(height: AppSpacing.medium),
                       const LinearProgressIndicator(),
                     ],
 
-                    const SizedBox(
-                      height: AppSpacing.large,
-                    ),
+                    const SizedBox(height: AppSpacing.large),
 
                     FilledButton.icon(
                       onPressed: enabled ? _save : null,
@@ -471,13 +405,11 @@ class _WorkerAssignmentScreenState
                       label: Text(
                         _isEditing
                             ? l10n.save
-                            : 'Assign worker',
+                            : AppLocalizations.of(context)!.assignWorker,
                       ),
                     ),
 
-                    const SizedBox(
-                      height: AppSpacing.small,
-                    ),
+                    const SizedBox(height: AppSpacing.small),
 
                     OutlinedButton(
                       onPressed: _saving

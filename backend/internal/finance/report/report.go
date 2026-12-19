@@ -29,6 +29,7 @@ type Transaction struct {
 	Description string `json:"description"`
 	Amount      string `json:"amount"`
 	CreatedAt   string `json:"created_at"`
+	Source      string `json:"source,omitempty"`
 }
 
 type EventBreakdown struct {
@@ -49,6 +50,7 @@ type TransactionPage struct {
 }
 
 type Report struct {
+	HasEstimates  bool             `json:"has_wage_estimates"`
 	Period        string           `json:"period"`
 	From          string           `json:"from,omitempty"`
 	To            string           `json:"to,omitempty"`
@@ -120,20 +122,21 @@ func (r *Repository) Get(
 			  AND ($2::timestamptz IS NULL OR created_at < $2)
 		),
 		expenses_total AS (
-			SELECT COALESCE(SUM(amount), 0.00) AS amount
-			FROM event_expenses
+			SELECT COALESCE(SUM(amount), 0.00) AS amount,
+                COALESCE(bool_or(source='worker_estimate'),false) AS has_estimates
+            FROM event_expenses_with_wages
 			WHERE ($1::timestamptz IS NULL OR created_at >= $1)
 			  AND ($2::timestamptz IS NULL OR created_at < $2)
 		)
 		SELECT
 			income_total.amount::text,
 			expenses_total.amount::text,
-			(income_total.amount - expenses_total.amount)::text
+			(income_total.amount - expenses_total.amount)::text, expenses_total.has_estimates
 		FROM income_total CROSS JOIN expenses_total
 	`, fromArg, toArg).Scan(
 		&result.TotalIncome,
 		&result.TotalExpenses,
-		&result.Profit,
+		&result.Profit, &result.HasEstimates,
 	); err != nil {
 		return Report{}, fmt.Errorf("query finance totals: %w", err)
 	}
@@ -148,7 +151,7 @@ func (r *Repository) Get(
 		),
 		expenses AS (
 			SELECT event_id, SUM(amount) AS total_expenses
-			FROM event_expenses
+			FROM event_expenses_with_wages
 			WHERE ($1::timestamptz IS NULL OR created_at >= $1)
 			  AND ($2::timestamptz IS NULL OR created_at < $2)
 			GROUP BY event_id
@@ -202,7 +205,7 @@ func (r *Repository) Get(
 			WHERE ($1::timestamptz IS NULL OR created_at >= $1)
 			  AND ($2::timestamptz IS NULL OR created_at < $2)
 			UNION ALL
-			SELECT id FROM event_expenses
+			SELECT id FROM event_expenses_with_wages
 			WHERE ($1::timestamptz IS NULL OR created_at >= $1)
 			  AND ($2::timestamptz IS NULL OR created_at < $2)
 		) transactions
@@ -222,7 +225,7 @@ func (r *Repository) Get(
 			event_title,
 			description,
 			amount,
-			created_at::text
+			created_at::text,source
 		FROM (
 			SELECT
 				'income'::text AS transaction_type,
@@ -231,7 +234,7 @@ func (r *Repository) Get(
 				e.title AS event_title,
 				i.description,
 				i.amount::text AS amount,
-				i.created_at
+				i.created_at, ''::text AS source
 			FROM event_income i
 			JOIN events e ON e.id = i.event_id
 			WHERE ($1::timestamptz IS NULL OR i.created_at >= $1)
@@ -244,8 +247,8 @@ func (r *Repository) Get(
 				e.title AS event_title,
 				x.description,
 				x.amount::text AS amount,
-				x.created_at
-			FROM event_expenses x
+				x.created_at, x.source
+			FROM event_expenses_with_wages x
 			JOIN events e ON e.id = x.event_id
 			WHERE ($1::timestamptz IS NULL OR x.created_at >= $1)
 			  AND ($2::timestamptz IS NULL OR x.created_at < $2)
@@ -265,7 +268,7 @@ func (r *Repository) Get(
 			&transaction.EventTitle,
 			&transaction.Description,
 			&transaction.Amount,
-			&transaction.CreatedAt,
+			&transaction.CreatedAt, &transaction.Source,
 		); err != nil {
 			return Report{}, fmt.Errorf("scan finance transaction: %w", err)
 		}

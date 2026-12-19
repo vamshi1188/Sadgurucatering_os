@@ -185,19 +185,25 @@ function FinancePanel({
                 <div className="finance-entry-list">
                   {financials.expenses.map((entry) => (
                     <div className="finance-entry" key={entry.id}>
-                      <span>{entry.description}</span>
+                      <span>
+                        {entry.source === "worker_estimate" && "Estimated wage · "}
+                        {entry.source === "worker_wage" && "Worker wage · "}
+                        {entry.description}
+                      </span>
                       <div className="finance-entry-value">
                         <strong>{formatCurrency(entry.amount)}</strong>
-                        <Button
-                          className="finance-delete-button"
-                          variant="danger"
-                          type="button"
-                          aria-label={`Delete expense ${entry.description}`}
-                          onClick={() => onDeleteExpense(entry.id)}
-                          disabled={deletingExpenseId === entry.id}
-                        >
-                          {deletingExpenseId === entry.id ? "..." : "×"}
-                        </Button>
+                        {!entry.source && entry.id > 0 && (
+                          <Button
+                            className="finance-delete-button"
+                            variant="danger"
+                            type="button"
+                            aria-label={`Delete expense ${entry.description}`}
+                            onClick={() => onDeleteExpense(entry.id)}
+                            disabled={deletingExpenseId === entry.id}
+                          >
+                            {deletingExpenseId === entry.id ? "..." : "×"}
+                          </Button>
+                        )}
                       </div>
                     </div>
                   ))}

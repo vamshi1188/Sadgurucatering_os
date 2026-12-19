@@ -477,4 +477,482 @@ class AppLocalizationsTe extends AppLocalizations {
   @override
   String get aboutDescription =>
       'సద్గురు క్యాటరింగ్ OS క్యాటరింగ్ ఈవెంట్లు, ఆర్థికాలు మరియు వ్యాపార కార్యకలాపాలను నిర్వహించడంలో సహాయపడుతుంది.';
+
+  @override
+  String get workers => 'సిబ్బంది';
+
+  @override
+  String get addWorker => 'సిబ్బందిని చేర్చండి';
+
+  @override
+  String get editWorker => 'వివరాలు సవరించండి';
+
+  @override
+  String get workerDirectory => 'సిబ్బంది జాబితా';
+
+  @override
+  String get workerName => 'పేరు';
+
+  @override
+  String get workerProfile => 'సిబ్బంది వివరాలు';
+
+  @override
+  String get searchWorkers => 'సిబ్బందిని వెతకండి';
+
+  @override
+  String get workerHint => 'పేరు, ఫోన్ లేదా పని';
+
+  @override
+  String get workerRole => 'సాధారణ పని (ఐచ్ఛికం)';
+
+  @override
+  String get workerPhone => 'ఫోన్ నంబర్ (ఐచ్ఛికం)';
+
+  @override
+  String get roleHint => 'వంట మనిషి, సహాయకుడు, డ్రైవర్';
+
+  @override
+  String get workerRegistered => 'వివరాలు నమోదు అయ్యాయి';
+
+  @override
+  String get workerUpdated => 'వివరాలు సవరించబడ్డాయి';
+
+  @override
+  String get workerInactive =>
+      'క్రియాశీలంగా లేని సిబ్బందికి కొత్త కార్యక్రమాలు కేటాయించలేరు.';
+
+  @override
+  String get selectWorker => 'సిబ్బందిని ఎంచుకోండి';
+
+  @override
+  String get activeOnly => 'క్రియాశీల సిబ్బంది మాత్రమే';
+
+  @override
+  String get alreadyAssigned => 'ఇప్పటికే కేటాయించారు';
+
+  @override
+  String workerCount(int count) {
+    return 'సిబ్బంది సంఖ్య $count';
+  }
+
+  @override
+  String get workerRequired => 'ఈ వివరాలు తప్పనిసరి';
+
+  @override
+  String maxCharacters(int count) {
+    return 'గరిష్ఠంగా $count అక్షరాలు వాడండి';
+  }
+
+  @override
+  String get noWorkers => 'సిబ్బంది కనిపించలేదు';
+
+  @override
+  String get refresh => 'తాజా వివరాలు';
+
+  @override
+  String get workPeriod => 'నివేదిక కాలం';
+
+  @override
+  String get lastWeek => 'గత వారం';
+
+  @override
+  String get lastMonth => 'గత నెల';
+
+  @override
+  String get lastYear => 'గత సంవత్సరం';
+
+  @override
+  String workDates(String start, String end) {
+    return '$start – $end';
+  }
+
+  @override
+  String get workFilter => 'వడపోత';
+
+  @override
+  String get workSort => 'క్రమం';
+
+  @override
+  String get workAll => 'అన్నీ';
+
+  @override
+  String get workEarned => 'ఖరారైన సంపాదన';
+
+  @override
+  String get workPaid => 'ఈ పనులకు చెల్లించినది';
+
+  @override
+  String get workOwed => 'ఈ పనులకు మిగిలిన బకాయి';
+
+  @override
+  String get workCash => 'చెల్లింపు తేదీ ప్రకారం చెల్లింపులు';
+
+  @override
+  String get workLifetime => 'మొత్తం బకాయి';
+
+  @override
+  String get workDetails => 'నివేదిక వివరాలు';
+
+  @override
+  String get workScope =>
+      'సంపాదన కార్యక్రమం తేదీ ప్రకారం ఉంటుంది. బకాయిలో ఇప్పటివరకు చేసిన చెల్లింపులన్నీ లెక్కించాం. ఈ రోజు వరకు వేతనం ఖరారైన కార్యక్రమాలనే చేసిన పనిగా లెక్కించాం.';
+
+  @override
+  String get workRegistered => 'నమోదైన సిబ్బంది';
+
+  @override
+  String get workAssigned => 'పని కేటాయించిన సిబ్బంది';
+
+  @override
+  String get workConfirmed => 'పని చేసిన సిబ్బంది';
+
+  @override
+  String get assignedEvents => 'కేటాయించిన కార్యక్రమాలు';
+
+  @override
+  String get workedEvents => 'పని చేసిన కార్యక్రమాలు';
+
+  @override
+  String get workAssignments => 'కేటాయింపులు';
+
+  @override
+  String get workConfirmedCount => 'వేతనం ఖరారైన పనులు';
+
+  @override
+  String get workAgreed => 'ఒప్పుకున్న వేతనం';
+
+  @override
+  String get workUnconfirmed => 'ఖరారు కాని వేతనాలు';
+
+  @override
+  String get workOpen => 'వేతనం ఖరారు కాని పనులు';
+
+  @override
+  String get workAgreedOpen => 'ఖరారు కావాల్సిన ఒప్పంద వేతనం';
+
+  @override
+  String get workAverage => 'ఖరారైన పనికి సగటు వేతనం';
+
+  @override
+  String get workHighest => 'అత్యధిక కార్యక్రమ వేతనం';
+
+  @override
+  String get workOutstanding => 'వేతన బకాయిలు';
+
+  @override
+  String get workRankings => 'అగ్రస్థానంలో ఉన్న సిబ్బంది';
+
+  @override
+  String workTop(int count) {
+    return 'మొదటి $count';
+  }
+
+  @override
+  String get workLimit => 'చూపించు';
+
+  @override
+  String get workAnalytics => 'సంపాదన ధోరణి';
+
+  @override
+  String get workActivity => 'ఇటీవలి మార్పులు';
+
+  @override
+  String get workOldest => 'అత్యంత పాత బకాయి తేదీ';
+
+  @override
+  String get workUnpaid => 'చెల్లించని పనులు';
+
+  @override
+  String get workPartial => 'కొంత చెల్లించిన పనులు';
+
+  @override
+  String get workHistory => 'కార్యక్రమాల చరిత్ర';
+
+  @override
+  String workRegisteredOn(String date) {
+    return 'నమోదు తేదీ $date';
+  }
+
+  @override
+  String get workStale =>
+      'ఈ వివరాలు పాతవి కావచ్చు. మార్పులు చేసే ముందు తాజా వివరాలు పొందండి.';
+
+  @override
+  String get workEmpty => 'ఈ కాలానికి సరిపోలే వివరాలు లేవు';
+
+  @override
+  String workRank(int rank, String name) {
+    return 'స్థానం $rank · $name';
+  }
+
+  @override
+  String workID(int id) {
+    return 'సిబ్బంది ఐడీ $id';
+  }
+
+  @override
+  String get workProfileLink => 'వివరాలు చూడండి';
+
+  @override
+  String get workDueLink => 'బకాయి పనులు చూడండి';
+
+  @override
+  String workUpdated(String date) {
+    return 'చివరి మార్పు $date';
+  }
+
+  @override
+  String get workNotConfirmed => 'ఖరారు కాలేదు';
+
+  @override
+  String get workUnpaidStatus => 'చెల్లించలేదు';
+
+  @override
+  String get workPartialStatus => 'కొంత చెల్లించారు';
+
+  @override
+  String get workPaidStatus => 'చెల్లించారు';
+
+  @override
+  String get workSign =>
+      'ఇప్పటికే చేసిన చెల్లింపును నమోదు చేయండి. దీనితో డబ్బు బదిలీ కాదు.';
+
+  @override
+  String get workRecord => 'చెల్లింపు నమోదు';
+
+  @override
+  String get workPay => 'వేతన చెల్లింపు నమోదు';
+
+  @override
+  String get workPaymentHistory => 'చెల్లింపుల చరిత్ర';
+
+  @override
+  String get workTransaction => 'లావాదేవీ ఐడీ';
+
+  @override
+  String get workReference => 'రిఫరెన్స్';
+
+  @override
+  String get workRecorded => 'నమోదు సమయం';
+
+  @override
+  String get workRequest => 'అభ్యర్థన ఐడీ';
+
+  @override
+  String get workRecorder => 'నమోదు చేసినవారి ఐడీ';
+
+  @override
+  String get workMethod => 'చెల్లింపు విధానం';
+
+  @override
+  String get workDate => 'చెల్లింపు తేదీ';
+
+  @override
+  String workDateValue(String date) {
+    return 'చెల్లింపు తేదీ $date';
+  }
+
+  @override
+  String get methodCash => 'నగదు';
+
+  @override
+  String get methodUPI => 'యూపీఐ';
+
+  @override
+  String get methodBank => 'బ్యాంకు బదిలీ';
+
+  @override
+  String get methodOther => 'ఇతర';
+
+  @override
+  String get workSuccess => 'చెల్లింపు నమోదైంది';
+
+  @override
+  String get workConfirmPayment => 'చెల్లింపు నమోదును నిర్ధారించండి';
+
+  @override
+  String workConfirmDetails(
+    String name,
+    String amount,
+    String method,
+    String date,
+  ) {
+    return '$name\n$amount · $method\n$date\n\nఈ చెల్లింపు ఇప్పటికే చేసినట్లు నిర్ధారించండి.';
+  }
+
+  @override
+  String get workFull => 'పూర్తి బకాయి వాడండి';
+
+  @override
+  String get workPaymentAmount => 'చెల్లింపు మొత్తం';
+
+  @override
+  String workLimitAmount(String amount) {
+    return 'చెల్లింపు $amount మించకూడదు';
+  }
+
+  @override
+  String get workPaidAlready => 'ఇప్పటికే చెల్లించినది';
+
+  @override
+  String get workRefHint => 'యూపీఐ రిఫరెన్స్ లేదా రసీదు';
+
+  @override
+  String get workOptionalRef => 'రిఫరెన్స్ (ఐచ్ఛికం)';
+
+  @override
+  String get workRecovery => 'నిర్ధారణ కాని చెల్లింపు';
+
+  @override
+  String get workRecoveryHint =>
+      'ఈ చెల్లింపు ఇప్పటికే నమోదై ఉండవచ్చు. మళ్లీ డబ్బు ఇవ్వకండి. చరిత్ర చూడండి లేదా అదే నమోదును మళ్లీ ప్రయత్నించండి.';
+
+  @override
+  String get workRetry => 'అదే నమోదును మళ్లీ ప్రయత్నించండి';
+
+  @override
+  String get workCheck => 'చెల్లింపుల చరిత్ర తనిఖీ చేయండి';
+
+  @override
+  String get workStorage =>
+      'భద్రపరిచిన చెల్లింపు వివరాలను నిర్ధారించలేకపోయాం. నమోదు నిలిపివేశాం. మళ్లీ తనిఖీ చేయండి.';
+
+  @override
+  String get workReview => 'చెల్లింపు పరిశీలన';
+
+  @override
+  String workIntent(int id, String amount, String date) {
+    return 'పని $id · $amount · $date';
+  }
+
+  @override
+  String get workRejected => 'చెల్లింపు నమోదు కాలేదు. ప్రస్తుత బకాయి చూడండి.';
+
+  @override
+  String get workHold =>
+      'పనులు సవరించే ముందు నిర్ధారణ కాని చెల్లింపు తనిఖీ చేయండి.';
+
+  @override
+  String get workAssignedSuccess => 'పని కేటాయించారు';
+
+  @override
+  String get workEditedSuccess => 'పని వివరాలు సవరించారు';
+
+  @override
+  String get assignWorker => 'పని కేటాయించండి';
+
+  @override
+  String get workSearchAssigned => 'కేటాయించిన సిబ్బందిని వెతకండి';
+
+  @override
+  String workSearchCount(int shown, int total) {
+    return 'మొత్తం $total మందిలో $shown మంది';
+  }
+
+  @override
+  String workWageWarning(int count) {
+    return 'ఖరారు కాని $count పనులను సంపాదనలో, బకాయిలలో లెక్కించలేదు.';
+  }
+
+  @override
+  String get workNoneAssigned => 'ఈ కార్యక్రమానికి సిబ్బందిని కేటాయించలేదు';
+
+  @override
+  String get workWages => 'సిబ్బంది వేతనాలు';
+
+  @override
+  String get workEditAssignment => 'కేటాయింపు సవరించండి';
+
+  @override
+  String get workConfirm => 'వేతనం ఖరారు చేయండి';
+
+  @override
+  String get workConfirmHint => 'నిజంగా సంపాదించిన మొత్తం ఖరారు చేయండి.';
+
+  @override
+  String get workConfirmLater => 'పని కేటాయించిన తర్వాత వేతనం ఖరారు చేయవచ్చు.';
+
+  @override
+  String workMinWage(String amount) {
+    return 'ఇప్పటికే చెల్లించిన $amount కంటే వేతనం తక్కువ ఉండకూడదు';
+  }
+
+  @override
+  String get workUseAgreed => 'ఒప్పుకున్న వేతనం వాడండి';
+
+  @override
+  String get workNotes => 'గమనికలు (ఐచ్ఛికం)';
+
+  @override
+  String get workInstructions => 'పని వివరాలు లేదా సూచనలు';
+
+  @override
+  String get workRole => 'చేసే పని';
+
+  @override
+  String get workNewAssignment => 'కొత్త పని కేటాయింపు';
+
+  @override
+  String get workExistingAssignment => 'ఇప్పటికే కేటాయించిన సిబ్బంది';
+
+  @override
+  String workPaymentCount(int count) {
+    return 'నమోదైన చెల్లింపులు $count';
+  }
+
+  @override
+  String get workNoPayments => 'చెల్లింపులు నమోదు కాలేదు';
+
+  @override
+  String get workTxDetails => 'లావాదేవీ వివరాలు';
+
+  @override
+  String get workTxList => 'చెల్లింపు లావాదేవీలు';
+
+  @override
+  String get workBalance => 'బకాయి వేతనం';
+
+  @override
+  String get workSpent => 'సిబ్బందికి చెల్లించిన మొత్తం';
+
+  @override
+  String get workLifetimeEarned => 'మొత్తం సంపాదన';
+
+  @override
+  String get workByWorker => 'సిబ్బంది వారీగా సంపాదన';
+
+  @override
+  String get workMore => 'మరిన్ని ఎంపికలు';
+
+  @override
+  String get workReports => 'నివేదికలు';
+
+  @override
+  String get workEstimate => 'అంచనా వేతనం';
+
+  @override
+  String get workWage => 'సిబ్బంది వేతనం';
+
+  @override
+  String get workCostNote =>
+      'సిబ్బంది విభాగంలో నిర్ధారించే వరకు ఖర్చుల్లో అంచనా వేతనాలు ఉంటాయి.';
+
+  @override
+  String get workAddress => 'చిరునామా';
+
+  @override
+  String get workRemove => 'కార్యక్రమం నుండి తొలగించండి';
+
+  @override
+  String get workRemoveConfirm =>
+      'ఈ నియామకాన్ని, వేతనాన్ని కార్యక్రమం, సంపాదన, ఖర్చుల నుండి తొలగించాలా? సిబ్బంది వివరాలు అలాగే ఉంటాయి.';
+
+  @override
+  String get workRemoved => 'ఈ కార్యక్రమం నుండి తొలగించారు';
+
+  @override
+  String get workLatest => 'తాజా నియామకం';
+
+  @override
+  String get workCost => 'అంచనాలతో కలిపి వేతన ఖర్చు';
 }

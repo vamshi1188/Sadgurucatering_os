@@ -121,9 +121,9 @@ func openWorkersAPITestDB(t *testing.T) *sql.DB {
 		t.Fatal(err)
 	}
 
-	if version != 8 || dirty {
+	if version != 9 || dirty {
 		t.Fatalf(
-			"expected clean migration 8, got %d dirty=%v",
+			"expected clean migration 9, got %d dirty=%v",
 			version,
 			dirty,
 		)
@@ -447,6 +447,18 @@ func TestWorkersAPIEndToEnd(t *testing.T) {
 		t.Fatal("worker creation failed")
 	}
 
+	profilePath := fmt.Sprintf("/api/v1/workers/%d", worker.ID)
+	profileInput := map[string]any{"name": worker.Name, "phone": "9876543210", "default_role": "Cook", "active": true, "address": "  Test Road  "}
+	client.request(http.MethodPut, profilePath, supervisorToken, profileInput, http.StatusForbidden, nil)
+	client.request(http.MethodPut, profilePath, ownerToken, profileInput, http.StatusOK, &worker)
+	if worker.Address == nil || *worker.Address != "Test Road" {
+		t.Fatal("address not saved")
+	}
+	delete(profileInput, "address")
+	client.request(http.MethodPut, profilePath, ownerToken, profileInput, http.StatusOK, &worker)
+	if worker.Address == nil || *worker.Address != "Test Road" {
+		t.Fatal("legacy profile edit lost address")
+	}
 	t.Log("Worker registration API passed")
 
 	// 6. Verify supervisor read access.
@@ -515,6 +527,60 @@ func TestWorkersAPIEndToEnd(t *testing.T) {
 		assignment.ID,
 	)
 
+	checkCosts := func(cost, profit, source string) {
+		t.Helper()
+		var wageSummary workers.WorkforceSummary
+		client.request(http.MethodGet, "/api/v1/workers/summary?period=today", ownerToken, nil, http.StatusOK, &wageSummary)
+		if wageSummary.WageCost != cost {
+			t.Fatalf("workers cost %s, expected %s", wageSummary.WageCost, cost)
+		}
+		var financials finance.Financials
+		client.request(http.MethodGet, fmt.Sprintf("/api/v1/events/%d/financials", event.ID), ownerToken, nil, http.StatusOK, &financials)
+		var dash dashboard.Summary
+		dates := "from=" + eventDate + "&to=" + eventDate
+		client.request(http.MethodGet, "/api/v1/dashboard/summary?"+dates, ownerToken, nil, http.StatusOK, &dash)
+		var totals financeReport.Report
+		client.request(http.MethodGet, "/api/v1/finance/summary?period=custom&"+dates, ownerToken, nil, http.StatusOK, &totals)
+		if totals.HasEstimates != (source == "worker_estimate") || dash.HasEstimates != totals.HasEstimates {
+			t.Fatal("wrong wage estimate marker")
+		}
+		if financials.TotalExpenses != cost || financials.Profit != profit || dash.TotalExpenses != cost || dash.Profit != profit || len(dash.Events) != 1 || dash.Events[0].Profit != profit || totals.TotalExpenses != cost || totals.Profit != profit {
+			t.Fatalf("inconsistent event, dashboard or finance costs: %+v %+v %+v", financials, dash, totals)
+		}
+		if source == "" {
+			if len(financials.Expenses) != 0 || len(totals.Events) != 0 || totals.Pagination.Total != 0 {
+				t.Fatal("removed assignment still appears")
+			}
+		} else if len(financials.Expenses) != 1 || financials.Expenses[0].ID != -assignment.ID || financials.Expenses[0].Source != source || len(totals.Events) != 1 || totals.Events[0].Profit != profit || totals.Pagination.Total != 1 || totals.Transactions[0].Source != source || totals.Transactions[0].Amount != cost {
+			t.Fatalf("wrong wage detail: %+v %+v", financials, totals)
+		}
+	}
+	checkCosts("1500.00", "-1500.00", "worker_estimate")
+	client.request(http.MethodDelete, assignmentPath, supervisorToken, nil, http.StatusForbidden, nil)
+	client.request(http.MethodPut, assignmentPath, ownerToken, map[string]string{"work_role": "Cook", "agreed_wage": "1500.00", "earned_wage": "0.00"}, http.StatusOK, nil)
+	checkCosts("0.00", "0.00", "worker_wage")
+	client.request(http.MethodPut, assignmentPath, ownerToken, map[string]string{"work_role": "Cook", "agreed_wage": "1500.00", "earned_wage": "1250.50"}, http.StatusOK, nil)
+	checkCosts("1250.50", "-1250.50", "worker_wage")
+	client.request(http.MethodDelete, assignmentPath, ownerToken, nil, http.StatusOK, nil)
+	client.request(http.MethodGet, assignmentPath, ownerToken, nil, http.StatusNotFound, nil)
+	checkCosts("0.00", "0.00", "")
+	var cleared workers.WorkforceSummary
+	client.request(http.MethodGet, profilePath+"/summary?period=today", ownerToken, nil, http.StatusOK, &cleared)
+	if cleared.Assignments != 0 || cleared.Earnings.Lifetime != "0.00" {
+		t.Fatal("profile retained cancelled wage")
+	}
+	var history workers.ReportPage[workers.AssignmentHistory]
+	client.request(http.MethodGet, profilePath+"/events?period=all_time", ownerToken, nil, http.StatusOK, &history)
+	if history.Pagination.Total != 0 {
+		t.Fatal("history retained cancelled wage")
+	}
+	oldID := assignment.ID
+	client.request(http.MethodPost, eventWorkersPath, ownerToken, assignInput, http.StatusCreated, &assignment)
+	if assignment.ID == oldID {
+		t.Fatal("reused cancelled assignment ID")
+	}
+	assignmentPath = fmt.Sprintf("/api/v1/event-workers/%d", assignment.ID)
+	checkCosts("1500.00", "-1500.00", "worker_estimate")
 	paymentPath := assignmentPath + "/payments"
 
 	paymentInput := map[string]string{
@@ -587,6 +653,8 @@ func TestWorkersAPIEndToEnd(t *testing.T) {
 		t.Fatal("payment recording failed")
 	}
 
+	client.request(http.MethodDelete, assignmentPath, ownerToken, nil, http.StatusConflict, nil)
+	checkCosts("1500.00", "-1500.00", "worker_wage")
 	t.Log("Payment API and authenticated recorder passed")
 
 	// 13. Retry the identical payment request.
@@ -646,6 +714,24 @@ func TestWorkersAPIEndToEnd(t *testing.T) {
 
 	t.Log("Event wage summary API passed")
 
+	// Exercise both static and nested routes behind the real bearer middleware.
+	base := fmt.Sprintf("/api/v1/workers/%d", worker.ID)
+	for _, path := range []string{"/api/v1/workers/summary", base + "/summary"} {
+		client.request(http.MethodGet, path, "", nil, http.StatusUnauthorized, nil)
+		for _, token := range []string{ownerToken, supervisorToken} {
+			var report workers.WorkforceSummary
+			client.request(http.MethodGet, path+"?period=all_time", token, nil, http.StatusOK, &report)
+			if report.EarnedWages != "1500.00" || report.CashPaid != "500.00" || report.Outstanding != "1000.00" {
+				t.Fatalf("unexpected workforce summary: %+v", report)
+			}
+		}
+	}
+	for _, path := range []string{"/api/v1/workers/rankings", "/api/v1/workers/directory", "/api/v1/workers/outstanding", "/api/v1/workers/events", "/api/v1/workers/earnings", base + "/events", base + "/payments", base + "/earnings"} {
+		client.request(http.MethodGet, path, supervisorToken, nil, http.StatusOK, nil)
+		client.request(http.MethodPost, path, supervisorToken, nil, http.StatusForbidden, nil)
+	}
+	client.request(http.MethodGet, base+"/payments?page_size=0", ownerToken, nil, http.StatusBadRequest, nil)
+
 	// 16. Settle the remaining wages.
 	client.request(
 		http.MethodPost,
@@ -676,6 +762,8 @@ func TestWorkersAPIEndToEnd(t *testing.T) {
 		t.Fatal("full settlement failed")
 	}
 
+	checkCosts("1500.00", "-1500.00", "worker_wage")
+	client.request(http.MethodDelete, assignmentPath, ownerToken, nil, http.StatusConflict, nil)
 	t.Log("Full settlement API passed")
 
 	// 17. Retrieve payment history.
@@ -709,6 +797,15 @@ func TestWorkersAPIEndToEnd(t *testing.T) {
 		nil,
 	)
 
+	var report workers.WorkforceSummary
+	client.request(http.MethodGet, base+"/summary?period=all_time", ownerToken, nil, http.StatusOK, &report)
+	if report.Outstanding != "0.00" || report.AllocatedPaid != "1500.00" {
+		t.Fatal("stale workforce balance")
+	}
+	var expenseCount int
+	if err := db.QueryRow("SELECT count(*) FROM event_expenses WHERE event_id=$1", event.ID).Scan(&expenseCount); err != nil || expenseCount != 0 {
+		t.Fatalf("unexpected expense count %d, err %v", expenseCount, err)
+	}
 	t.Log("Existing financial route passed")
 
 	// 19. Revoke the supervisor session.

@@ -149,5 +149,285 @@
   "supportEmailBody": "Hello, I need help with Sadguru Catering OS.",
   "supportEmailUnavailable": "No email app is available on this device.",
   "aboutApp": "About Sadguru Catering OS",
-  "aboutDescription": "Sadguru Catering OS helps manage catering events, finances, and business operations."
+  "aboutDescription": "Sadguru Catering OS helps manage catering events, finances, and business operations.",
+  "workers": "Workers",
+  "addWorker": "Add worker",
+  "editWorker": "Edit worker",
+  "workerDirectory": "Worker directory",
+  "workerName": "Worker name",
+  "workerProfile": "Worker profile",
+  "searchWorkers": "Search workers",
+  "workerHint": "Name, phone or role",
+  "workerRole": "Default role (optional)",
+  "workerPhone": "Phone number (optional)",
+  "roleHint": "Cook, helper, driver",
+  "workerRegistered": "Worker registered successfully",
+  "workerUpdated": "Worker updated successfully",
+  "workerInactive": "Inactive workers cannot be assigned to new events.",
+  "selectWorker": "Select worker",
+  "activeOnly": "Active workers only",
+  "alreadyAssigned": "Already assigned",
+  "workerCount": "{count} workers",
+  "@workerCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "workerRequired": "This field is required",
+  "maxCharacters": "Use at most {count} characters",
+  "@maxCharacters": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noWorkers": "No workers found",
+  "refresh": "Refresh",
+  "workPeriod": "Reporting period",
+  "lastWeek": "Last week",
+  "lastMonth": "Last month",
+  "lastYear": "Last year",
+  "workDates": "{start} – {end}",
+  "@workDates": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "workFilter": "Filter",
+  "workSort": "Sort by",
+  "workAll": "All",
+  "workEarned": "Confirmed earnings",
+  "workPaid": "Paid against these assignments",
+  "workOwed": "Still due for these assignments",
+  "workCash": "Payments by payment date",
+  "workLifetime": "All-time outstanding",
+  "workDetails": "Report details",
+  "workScope": "Earnings use event dates. Balances include all payments recorded to date. Work counts use confirmed wages for events through today.",
+  "workRegistered": "Registered workers",
+  "workAssigned": "Assigned workers",
+  "workConfirmed": "Workers who worked",
+  "assignedEvents": "Assigned events",
+  "workedEvents": "Events worked",
+  "workAssignments": "Assignments",
+  "workConfirmedCount": "Confirmed assignments",
+  "workAgreed": "Agreed wages",
+  "workUnconfirmed": "Unconfirmed wages",
+  "workOpen": "Unconfirmed assignments",
+  "workAgreedOpen": "Agreed, awaiting confirmation",
+  "workAverage": "Average per confirmed assignment",
+  "workHighest": "Highest event wage",
+  "workOutstanding": "Outstanding wages",
+  "workRankings": "Top workers",
+  "workTop": "Top {count}",
+  "@workTop": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "workLimit": "Show",
+  "workAnalytics": "Earnings trends",
+  "workActivity": "Recent activity",
+  "workOldest": "Oldest outstanding event",
+  "workUnpaid": "Unpaid assignments",
+  "workPartial": "Partially paid assignments",
+  "workHistory": "Event history",
+  "workRegisteredOn": "Registered on {date}",
+  "@workRegisteredOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "workStale": "These figures may be out of date. Refresh before making changes.",
+  "workEmpty": "No matching records for this period",
+  "workRank": "Rank {rank} · {name}",
+  "@workRank": {
+    "placeholders": {
+      "rank": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "workID": "Worker ID {id}",
+  "@workID": {
+    "placeholders": {
+      "id": {
+        "type": "int"
+      }
+    }
+  },
+  "workProfileLink": "View profile",
+  "workDueLink": "View unpaid assignments",
+  "workUpdated": "Last activity {date}",
+  "@workUpdated": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "workNotConfirmed": "Not confirmed",
+  "workUnpaidStatus": "Unpaid",
+  "workPartialStatus": "Partial",
+  "workPaidStatus": "Paid",
+  "workSign": "Record a payment that has already been made. This does not transfer money.",
+  "workRecord": "Record payment",
+  "workPay": "Record worker payment",
+  "workPaymentHistory": "Payment history",
+  "workTransaction": "Transaction ID",
+  "workReference": "Reference",
+  "workRecorded": "Recorded at",
+  "workRequest": "Request ID",
+  "workRecorder": "Recorded by user",
+  "workMethod": "Payment method",
+  "workDate": "Payment date",
+  "workDateValue": "Payment date {date}",
+  "@workDateValue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "methodCash": "Cash",
+  "methodUPI": "UPI",
+  "methodBank": "Bank transfer",
+  "methodOther": "Other",
+  "workSuccess": "Payment recorded successfully",
+  "workConfirmPayment": "Confirm payment record",
+  "workConfirmDetails": "{name}\n{amount} · {method}\n{date}\n\nConfirm this payment has already been made.",
+  "@workConfirmDetails": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "method": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "workFull": "Use full balance",
+  "workPaymentAmount": "Payment amount",
+  "workLimitAmount": "Payment cannot exceed {amount}",
+  "@workLimitAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "workPaidAlready": "Already paid",
+  "workRefHint": "UPI reference or receipt",
+  "workOptionalRef": "Reference (optional)",
+  "workRecovery": "Unresolved payment",
+  "workRecoveryHint": "This record may already exist. Do not pay again. Check history or retry only the original record.",
+  "workRetry": "Retry original record",
+  "workCheck": "Check payment history",
+  "workStorage": "Cannot verify saved payment details. Recording is paused. Check again before continuing.",
+  "workReview": "Review payment",
+  "workIntent": "Assignment {id} · {amount} · {date}",
+  "@workIntent": {
+    "placeholders": {
+      "id": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "workRejected": "Payment was not recorded. Review the current balance.",
+  "workHold": "Resolve the pending payment before editing assignments.",
+  "workAssignedSuccess": "Worker assigned successfully",
+  "workEditedSuccess": "Worker assignment updated successfully",
+  "assignWorker": "Assign worker",
+  "workSearchAssigned": "Search assigned workers",
+  "workSearchCount": "{shown} of {total} workers",
+  "@workSearchCount": {
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "workWageWarning": "{count} unconfirmed assignments are excluded from earnings and balances.",
+  "@workWageWarning": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "workNoneAssigned": "No workers assigned to this event",
+  "workWages": "Worker wages",
+  "workEditAssignment": "Edit assignment",
+  "workConfirm": "Confirm wages",
+  "workConfirmHint": "Confirm the actual amount earned by the worker.",
+  "workConfirmLater": "Earned wages can be confirmed after the worker is assigned.",
+  "workMinWage": "Wages cannot be below {amount} already paid",
+  "@workMinWage": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "workUseAgreed": "Use agreed wage",
+  "workNotes": "Notes (optional)",
+  "workInstructions": "Work details or instructions",
+  "workRole": "Work role",
+  "workNewAssignment": "New event assignment",
+  "workExistingAssignment": "Existing event worker",
+  "workPaymentCount": "Payments recorded {count}",
+  "@workPaymentCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "workNoPayments": "No payments recorded",
+  "workTxDetails": "Transaction details",
+  "workTxList": "Payment transactions",
+  "workBalance": "Pending wages",
+  "workSpent": "Paid to workers",
+  "workLifetimeEarned": "Lifetime earnings",
+  "workByWorker": "Earnings by worker",
+  "workMore": "More options",
+  "workReports": "Reports",
+  "workEstimate": "Estimated wage",
+  "workWage": "Worker wage",
+  "workCostNote": "Expenses include estimated wages until you confirm them in Workers.",
+  "workAddress": "Address",
+  "workRemove": "Remove from event",
+  "workRemoveConfirm": "Remove this assignment and its wage from the event, earnings and expenses? The worker profile will stay.",
+  "workRemoved": "Worker removed from this event",
+  "workLatest": "Latest assignment",
+  "workCost": "Wage cost incl. estimates"
 }

@@ -8,6 +8,7 @@ import (
 )
 
 var (
+	ErrAssignmentPaid      = errors.New("cannot remove an assignment with recorded payments")
 	ErrWorkerNotFound      = errors.New("worker not found")
 	ErrEventNotFound       = errors.New("event not found")
 	ErrAssignmentNotFound  = errors.New("worker assignment not found")
@@ -44,7 +45,7 @@ func scanWorker(row scanner) (Worker, error) {
 		&worker.ID,
 		&worker.Name,
 		&worker.Phone,
-		&worker.DefaultRole,
+		&worker.DefaultRole, &worker.Address,
 		&worker.Active,
 		&worker.CreatedAt,
 		&worker.UpdatedAt,
@@ -59,6 +60,7 @@ func (r *Repository) CreateWorker(
 	name string,
 	phone *string,
 	defaultRole *string,
+	address *string,
 ) (Worker, error) {
 	return scanWorker(r.db.QueryRowContext(
 		ctx,
@@ -66,21 +68,21 @@ func (r *Repository) CreateWorker(
 		INSERT INTO workers (
 			name,
 			phone,
-			default_role
+			default_role, address
 		)
-		VALUES ($1, $2, $3)
+		VALUES ($1, $2, $3, $4)
 		RETURNING
 			id,
 			name,
 			phone,
-			default_role,
+			default_role, address,
 			active,
 			created_at,
 			updated_at
 		`,
 		name,
 		phone,
-		defaultRole,
+		defaultRole, address,
 	))
 }
 
@@ -100,7 +102,7 @@ func (r *Repository) ListWorkers(
 			id,
 			name,
 			phone,
-			default_role,
+			default_role, address,
 			active,
 			created_at,
 			updated_at
@@ -155,7 +157,7 @@ func (r *Repository) GetWorkerByID(
 			id,
 			name,
 			phone,
-			default_role,
+			default_role, address,
 			active,
 			created_at,
 			updated_at
@@ -180,6 +182,8 @@ func (r *Repository) UpdateWorker(
 	phone *string,
 	defaultRole *string,
 	active bool,
+	address *string,
+	setAddress bool,
 ) (Worker, error) {
 	worker, err := scanWorker(r.db.QueryRowContext(
 		ctx,
@@ -190,13 +194,14 @@ func (r *Repository) UpdateWorker(
 			phone = $3,
 			default_role = $4,
 			active = $5,
+            address = CASE WHEN $7 THEN $6 ELSE address END,
 			updated_at = NOW()
 		WHERE id = $1
 		RETURNING
 			id,
 			name,
 			phone,
-			default_role,
+			default_role, address,
 			active,
 			created_at,
 			updated_at
@@ -205,7 +210,7 @@ func (r *Repository) UpdateWorker(
 		name,
 		phone,
 		defaultRole,
-		active,
+		active, address, setAddress,
 	))
 
 	if errors.Is(err, sql.ErrNoRows) {
@@ -234,7 +239,7 @@ func (r *Repository) SetWorkerActive(
 			id,
 			name,
 			phone,
-			default_role,
+			default_role, address,
 			active,
 			created_at,
 			updated_at

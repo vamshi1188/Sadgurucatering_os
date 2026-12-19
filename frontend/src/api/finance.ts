@@ -1,6 +1,7 @@
 import { apiClient } from "./client";
 
 export interface FinanceEntry {
+  source?: "worker_estimate" | "worker_wage";
   id: number;
   event_id: number;
   description: string;

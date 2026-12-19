@@ -10,6 +10,7 @@ class DashboardSummary {
     required this.completedCount,
     required this.totalIncome,
     required this.totalExpenses,
+    this.hasWageEstimates = false,
     required this.profit,
     required this.events,
   });
@@ -25,6 +26,7 @@ class DashboardSummary {
       runningCount: (json['running_count'] as num).toInt(),
       completedCount: (json['completed_count'] as num).toInt(),
       totalIncome: json['total_income'] as String,
+      hasWageEstimates: json['has_wage_estimates'] == true,
       totalExpenses: json['total_expenses'] as String,
       profit: json['profit'] as String,
       events: eventsJson is List
@@ -47,6 +49,7 @@ class DashboardSummary {
   final int completedCount;
   final String totalIncome;
   final String totalExpenses;
+  final bool hasWageEstimates;
   final String profit;
   final List<DashboardEvent> events;
 }

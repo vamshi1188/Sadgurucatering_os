@@ -13,6 +13,7 @@ type Event struct {
 }
 
 type Summary struct {
+	HasEstimates   bool    `json:"has_wage_estimates"`
 	From           string  `json:"from"`
 	To             string  `json:"to"`
 	EventCount     int     `json:"event_count"`

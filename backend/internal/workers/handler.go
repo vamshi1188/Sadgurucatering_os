@@ -249,7 +249,7 @@ func writeWorkerError(
 			appErrors.InvalidRequest(err.Error()),
 		)
 
-	case errors.Is(err, ErrDuplicateAssignment),
+	case errors.Is(err, ErrAssignmentPaid), errors.Is(err, ErrDuplicateAssignment),
 		errors.Is(err, ErrInactiveWorker),
 		errors.Is(err, ErrWageNotConfirmed),
 		errors.Is(err, ErrOverpayment),
@@ -293,6 +293,9 @@ func (h *Handler) handleWorkers(
 	r *http.Request,
 	parts []string,
 ) {
+	if h.handleReport(w, r, parts) {
+		return
+	}
 	if len(parts) == 1 {
 		switch r.Method {
 		case http.MethodGet:
@@ -418,6 +421,7 @@ type updateWorkerRequest struct {
 	Name        string  `json:"name"`
 	Phone       *string `json:"phone"`
 	DefaultRole *string `json:"default_role"`
+	Address     *string `json:"address"`
 	Active      *bool   `json:"active"`
 }
 
@@ -448,8 +452,8 @@ func (h *Handler) UpdateWorker(
 		UpdateWorkerInput{
 			Name:        input.Name,
 			Phone:       input.Phone,
-			DefaultRole: input.DefaultRole,
-			Active:      *input.Active,
+			DefaultRole: input.DefaultRole, Address: input.Address,
+			Active: *input.Active,
 		},
 	)
 
@@ -597,9 +601,11 @@ func (h *Handler) handleAssignments(
 
 		case http.MethodPut:
 			h.UpdateEventWorker(w, r, assignmentID)
-
+		case http.MethodDelete:
+			err := h.service.RemoveAssignment(r.Context(), assignmentID)
+			writeWorkerResult(w, http.StatusOK, map[string]int64{"id": assignmentID}, err)
 		default:
-			writeWorkerMethodNotAllowed(w, "GET, PUT")
+			writeWorkerMethodNotAllowed(w, "GET, PUT, DELETE")
 		}
 
 		return

@@ -5,6 +5,7 @@ import '../../../core/errors/app_error_localization.dart';
 import '../../../localization/app_localizations.dart';
 import '../controllers/event_worker_controller.dart';
 import '../models/worker.dart';
+import '../widgets/workforce_display.dart';
 
 class WorkerPaymentScreen extends StatefulWidget {
   const WorkerPaymentScreen({
@@ -47,6 +48,7 @@ class _WorkerPaymentScreenState extends State<WorkerPaymentScreen> {
       !_saving &&
       !controller.isBusy &&
       !controller.isStale &&
+      !controller.paymentBlocked &&
       !controller.hasPendingPayment &&
       controller.hasLoaded &&
       controller.findAssignment(assignment.id) != null &&
@@ -105,13 +107,13 @@ class _WorkerPaymentScreenState extends State<WorkerPaymentScreen> {
     final amount = _toPaise(value ?? '');
 
     if (amount == null || amount <= 0) {
-      return 'Enter a valid payment amount';
+      return AppLocalizations.of(context)!.invalidAmount;
     }
 
     final pending = _toPaise(_pendingAmount);
 
     if (pending == null || amount > pending) {
-      return 'Payment cannot exceed ₹$_pendingAmount';
+      return AppLocalizations.of(context)!.workLimitAmount('₹$_pendingAmount');
     }
 
     return null;
@@ -119,26 +121,10 @@ class _WorkerPaymentScreenState extends State<WorkerPaymentScreen> {
 
   String? _validateReference(String? value) {
     if ((value?.trim() ?? '').runes.length > 150) {
-      return 'Maximum 150 characters allowed';
+      return AppLocalizations.of(context)!.maxCharacters(150);
     }
 
     return null;
-  }
-
-  String _methodLabel(WorkerPaymentMethod method) {
-    switch (method) {
-      case WorkerPaymentMethod.cash:
-        return 'Cash';
-
-      case WorkerPaymentMethod.upi:
-        return 'UPI';
-
-      case WorkerPaymentMethod.bankTransfer:
-        return 'Bank transfer';
-
-      case WorkerPaymentMethod.other:
-        return 'Other';
-    }
   }
 
   Future<void> _selectDate() async {
@@ -177,14 +163,15 @@ class _WorkerPaymentScreenState extends State<WorkerPaymentScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Confirm payment record'),
+        scrollable: true,
+        title: Text(AppLocalizations.of(context)!.workConfirmPayment),
         content: Text(
-          'Worker: ${assignment.workerName}\n\n'
-          'Amount: ₹${_amountController.text.trim()}\n'
-          'Method: ${_methodLabel(_paymentMethod)}\n'
-          'Date: ${_formatDate(_paymentDate)}\n\n'
-          'Confirm that this payment has already '
-          'been made to the worker.',
+          l10n.workConfirmDetails(
+            assignment.workerName,
+            '₹${_amountController.text.trim()}',
+            methodName(l10n, _paymentMethod),
+            _formatDate(_paymentDate),
+          ),
         ),
         actions: [
           TextButton(
@@ -193,7 +180,7 @@ class _WorkerPaymentScreenState extends State<WorkerPaymentScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Record payment'),
+            child: Text(AppLocalizations.of(context)!.workRecord),
           ),
         ],
       ),
@@ -261,7 +248,7 @@ class _WorkerPaymentScreenState extends State<WorkerPaymentScreen> {
       _saving = false;
 
       _errorMessage = error == null
-          ? 'Unable to record payment'
+          ? AppLocalizations.of(context)!.unknownError
           : localizedAppErrorMessage(l10n, error);
     });
   }
@@ -279,7 +266,7 @@ class _WorkerPaymentScreenState extends State<WorkerPaymentScreen> {
         return PopScope(
           canPop: !_saving,
           child: Scaffold(
-            appBar: AppBar(title: const Text('Record worker payment')),
+            appBar: AppBar(title: Text(AppLocalizations.of(context)!.workPay)),
             body: SafeArea(
               child: Form(
                 key: _formKey,
@@ -300,12 +287,18 @@ class _WorkerPaymentScreenState extends State<WorkerPaymentScreen> {
 
                             const Divider(),
 
-                            _amountRow('Earned wages', assignment.earnedWage),
-
-                            _amountRow('Already paid', assignment.paidAmount),
+                            _amountRow(
+                              AppLocalizations.of(context)!.workEarned,
+                              assignment.earnedWage,
+                            ),
 
                             _amountRow(
-                              'Pending wages',
+                              AppLocalizations.of(context)!.workPaidAlready,
+                              assignment.paidAmount,
+                            ),
+
+                            _amountRow(
+                              AppLocalizations.of(context)!.workBalance,
                               assignment.pendingAmount,
                               emphasized: true,
                             ),
@@ -316,10 +309,7 @@ class _WorkerPaymentScreenState extends State<WorkerPaymentScreen> {
 
                     const SizedBox(height: AppSpacing.large),
 
-                    const Text(
-                      'Record a payment that has already '
-                      'been made. This does not transfer money.',
-                    ),
+                    Text(AppLocalizations.of(context)!.workSign),
 
                     const SizedBox(height: AppSpacing.medium),
 
@@ -329,8 +319,9 @@ class _WorkerPaymentScreenState extends State<WorkerPaymentScreen> {
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
-                      decoration: const InputDecoration(
-                        labelText: 'Payment amount',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context)!
+                            .workPaymentAmount,
                         prefixText: '₹ ',
                         border: OutlineInputBorder(),
                       ),
@@ -345,21 +336,21 @@ class _WorkerPaymentScreenState extends State<WorkerPaymentScreen> {
                                 _amountController.text = _pendingAmount;
                               }
                             : null,
-                        child: const Text('Pay full balance'),
+                        child: Text(AppLocalizations.of(context)!.workFull),
                       ),
                     ),
 
                     DropdownButtonFormField<WorkerPaymentMethod>(
                       initialValue: _paymentMethod,
-                      decoration: const InputDecoration(
-                        labelText: 'Payment method',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context)!.workMethod,
                         border: OutlineInputBorder(),
                       ),
                       items: WorkerPaymentMethod.values
                           .map(
                             (method) => DropdownMenuItem(
                               value: method,
-                              child: Text(_methodLabel(method)),
+                              child: Text(methodName(l10n, method)),
                             ),
                           )
                           .toList(),
@@ -380,8 +371,7 @@ class _WorkerPaymentScreenState extends State<WorkerPaymentScreen> {
                       onPressed: enabled ? _selectDate : null,
                       icon: const Icon(Icons.calendar_today_outlined),
                       label: Text(
-                        'Payment date: '
-                        '${_formatDate(_paymentDate)}',
+                        l10n.workDateValue(_formatDate(_paymentDate)),
                       ),
                     ),
 
@@ -390,9 +380,10 @@ class _WorkerPaymentScreenState extends State<WorkerPaymentScreen> {
                     TextFormField(
                       controller: _referenceController,
                       enabled: enabled,
-                      decoration: const InputDecoration(
-                        labelText: 'Reference (optional)',
-                        hintText: 'UPI reference or receipt',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context)!
+                            .workOptionalRef,
+                        hintText: AppLocalizations.of(context)!.workRefHint,
                         border: OutlineInputBorder(),
                       ),
                       validator: _validateReference,
@@ -418,20 +409,23 @@ class _WorkerPaymentScreenState extends State<WorkerPaymentScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'Unresolved payment',
+                              Text(
+                                AppLocalizations.of(context)!.workRecovery,
                                 style: TextStyle(fontWeight: FontWeight.bold),
                               ),
 
                               const SizedBox(height: 8),
 
-                              Text('Amount: ₹${pending.amount}'),
+                              Text(
+                                l10n.workIntent(
+                                  pending.assignmentId,
+                                  '₹${pending.amount}',
+                                  pending.paymentDate,
+                                ),
+                              ),
 
-                              const Text(
-                                'The previous request may '
-                                'already have succeeded. '
-                                'Do not pay the worker again. '
-                                'Retry the original record.',
+                              Text(
+                                AppLocalizations.of(context)!.workRecoveryHint,
                               ),
 
                               if (pending.assignmentId == assignment.id)
@@ -443,7 +437,9 @@ class _WorkerPaymentScreenState extends State<WorkerPaymentScreen> {
                                       ? _retryPayment
                                       : null,
                                   icon: const Icon(Icons.refresh),
-                                  label: const Text('Retry original record'),
+                                  label: Text(
+                                    AppLocalizations.of(context)!.workRetry,
+                                  ),
                                 ),
                             ],
                           ),
@@ -451,13 +447,17 @@ class _WorkerPaymentScreenState extends State<WorkerPaymentScreen> {
                       ),
                     ],
 
+                    if (controller.paymentBlocked &&
+                        pending == null &&
+                        !_saving)
+                      Text(l10n.workRecoveryHint),
                     if (controller.isStale && pending == null)
                       TextButton.icon(
                         onPressed: controller.isBusy || _saving
                             ? null
                             : controller.refresh,
                         icon: const Icon(Icons.refresh),
-                        label: const Text('Refresh outstanding balance'),
+                        label: Text(AppLocalizations.of(context)!.refresh),
                       ),
 
                     if (_saving) ...[
@@ -470,7 +470,7 @@ class _WorkerPaymentScreenState extends State<WorkerPaymentScreen> {
                     FilledButton.icon(
                       onPressed: enabled ? _confirmPayment : null,
                       icon: const Icon(Icons.payments_outlined),
-                      label: const Text('Record payment'),
+                      label: Text(AppLocalizations.of(context)!.workRecord),
                     ),
 
                     const SizedBox(height: AppSpacing.small),
@@ -499,7 +499,7 @@ class _WorkerPaymentScreenState extends State<WorkerPaymentScreen> {
           Expanded(child: Text(label)),
           Flexible(
             child: Text(
-              amount == null ? '—' : '₹$amount',
+              amount == null ? '—' : inr(amount),
               textAlign: TextAlign.end,
               style: TextStyle(
                 fontWeight: FontWeight.w600,

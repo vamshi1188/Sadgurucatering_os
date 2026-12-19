@@ -60,8 +60,8 @@ func TestRepositoryGetAggregatesEventsAndPaginatesRecentTransactions(t *testing.
 		to,
 		1,
 		1,
-		sqlmock.NewRows([]string{"total_income", "total_expenses", "profit"}).
-			AddRow("100.10", "200.20", "-100.10"),
+		sqlmock.NewRows([]string{"total_income", "total_expenses", "profit", "has_estimates"}).
+			AddRow("100.10", "200.20", "-100.10", false),
 		sqlmock.NewRows([]string{
 			"event_id", "title", "event_date", "status",
 			"total_income", "total_expenses", "profit",
@@ -70,9 +70,9 @@ func TestRepositoryGetAggregatesEventsAndPaginatesRecentTransactions(t *testing.
 			AddRow(1, "Event A", "2026-09-09", "completed", "0.00", "50.00", "-50.00"),
 		3,
 		sqlmock.NewRows([]string{
-			"type", "id", "event_id", "event_title", "description", "amount", "created_at",
+			"type", "id", "event_id", "event_title", "description", "amount", "created_at", "source",
 		}).AddRow(
-			"expense", 10, 2, "Event B", "Supplies", "200.20", "2026-09-20 12:00:00+00",
+			"expense", 10, 2, "Event B", "Supplies", "200.20", "2026-09-20 12:00:00+00", "",
 		),
 	)
 
@@ -120,15 +120,15 @@ func TestRepositoryAllTimeEmptyReportUsesZeroTotalsAndEmptyArrays(t *testing.T) 
 		nil,
 		DefaultPageSize,
 		0,
-		sqlmock.NewRows([]string{"total_income", "total_expenses", "profit"}).
-			AddRow("0.00", "0.00", "0.00"),
+		sqlmock.NewRows([]string{"total_income", "total_expenses", "profit", "has_estimates"}).
+			AddRow("0.00", "0.00", "0.00", false),
 		sqlmock.NewRows([]string{
 			"event_id", "title", "event_date", "status",
 			"total_income", "total_expenses", "profit",
 		}),
 		0,
 		sqlmock.NewRows([]string{
-			"type", "id", "event_id", "event_title", "description", "amount", "created_at",
+			"type", "id", "event_id", "event_title", "description", "amount", "created_at", "source",
 		}),
 	)
 
@@ -208,10 +208,10 @@ func TestServiceUsesUtcInclusiveCalendarDateBounds(t *testing.T) {
 		to,
 		DefaultPageSize,
 		0,
-		sqlmock.NewRows([]string{"total_income", "total_expenses", "profit"}).AddRow("1.00", "0.00", "1.00"),
+		sqlmock.NewRows([]string{"total_income", "total_expenses", "profit", "has_estimates"}).AddRow("1.00", "0.00", "1.00", false),
 		sqlmock.NewRows([]string{"event_id", "title", "event_date", "status", "total_income", "total_expenses", "profit"}),
 		0,
-		sqlmock.NewRows([]string{"type", "id", "event_id", "event_title", "description", "amount", "created_at"}),
+		sqlmock.NewRows([]string{"type", "id", "event_id", "event_title", "description", "amount", "created_at", "source"}),
 	)
 	service := NewService(NewRepository(db))
 	service.now = func() time.Time { return time.Date(2026, 9, 17, 12, 0, 0, 0, time.UTC) }
@@ -269,15 +269,15 @@ func TestServiceResolvesPresetPeriodsAtUtcDateBoundaries(t *testing.T) {
 				test.toExclusive,
 				DefaultPageSize,
 				0,
-				sqlmock.NewRows([]string{"total_income", "total_expenses", "profit"}).
-					AddRow("0.00", "0.00", "0.00"),
+				sqlmock.NewRows([]string{"total_income", "total_expenses", "profit", "has_estimates"}).
+					AddRow("0.00", "0.00", "0.00", false),
 				sqlmock.NewRows([]string{
 					"event_id", "title", "event_date", "status",
 					"total_income", "total_expenses", "profit",
 				}),
 				0,
 				sqlmock.NewRows([]string{
-					"type", "id", "event_id", "event_title", "description", "amount", "created_at",
+					"type", "id", "event_id", "event_title", "description", "amount", "created_at", "source",
 				}),
 			)
 

@@ -1,3 +1,6 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:sadguru_catering/features/workers/controllers/payment_recovery.dart';
 
 import 'dart:async';
 
@@ -14,9 +17,14 @@ import 'worker_test.dart' as fixtures;
 const _requestId = '550e8400-e29b-41d4-a716-446655440000';
 
 class _FakeWorkerService implements WorkerServiceContract {
-  List<Worker> directory = [
-    Worker.fromJson(fixtures.workerJson()),
-  ];
+  @override
+  Future<void> removeAssignment(int id) async {
+    if (summary.workers.single.id == id) {
+      summary = EventWorkerSummary.empty(summary.eventId);
+    }
+  }
+
+  List<Worker> directory = [Worker.fromJson(fixtures.workerJson())];
 
   EventWorkerSummary summary = EventWorkerSummary.fromJson(
     fixtures.workerSummaryJson(),
@@ -63,26 +71,24 @@ class _FakeWorkerService implements WorkerServiceContract {
     }
 
     return directory.where((worker) {
-      final matchesSearch = worker.name
-          .toLowerCase()
-          .contains(search.toLowerCase());
+      final matchesSearch = worker.name.toLowerCase().contains(
+        search.toLowerCase(),
+      );
 
-      return matchesSearch &&
-          (!activeOnly || worker.active);
+      return matchesSearch && (!activeOnly || worker.active);
     }).toList();
   }
 
   @override
   Future<Worker> getWorker(int workerId) async {
-    return directory.firstWhere(
-      (worker) => worker.id == workerId,
-    );
+    return directory.firstWhere((worker) => worker.id == workerId);
   }
 
   @override
   Future<Worker> createWorker({
     required String name,
     String? phone,
+    String? address,
     String? defaultRole,
   }) async {
     createCount++;
@@ -96,6 +102,7 @@ class _FakeWorkerService implements WorkerServiceContract {
       'id': 2,
       'name': name,
       'phone': phone,
+      'address': address,
       'default_role': defaultRole,
     });
 
@@ -110,6 +117,7 @@ class _FakeWorkerService implements WorkerServiceContract {
     required String name,
     required bool active,
     String? phone,
+    String? address,
     String? defaultRole,
   }) async {
     updateCount++;
@@ -123,13 +131,14 @@ class _FakeWorkerService implements WorkerServiceContract {
       'id': workerId,
       'name': name,
       'phone': phone,
+      'address': address,
       'default_role': defaultRole,
       'active': active,
     });
 
-    directory = directory.map(
-      (item) => item.id == workerId ? worker : item,
-    ).toList();
+    directory = directory
+        .map((item) => item.id == workerId ? worker : item)
+        .toList();
 
     return worker;
   }
@@ -151,9 +160,7 @@ class _FakeWorkerService implements WorkerServiceContract {
   }
 
   @override
-  Future<EventWorkerSummary> getEventWorkers(
-    int eventId,
-  ) async {
+  Future<EventWorkerSummary> getEventWorkers(int eventId) async {
     summaryLoadCount++;
 
     if (summaryError != null) {
@@ -203,12 +210,8 @@ class _FakeWorkerService implements WorkerServiceContract {
   }
 
   @override
-  Future<EventWorker> getEventWorker(
-    int assignmentId,
-  ) async {
-    return summary.workers.firstWhere(
-      (worker) => worker.id == assignmentId,
-    );
+  Future<EventWorker> getEventWorker(int assignmentId) async {
+    return summary.workers.firstWhere((worker) => worker.id == assignmentId);
   }
 
   @override
@@ -234,8 +237,7 @@ class _FakeWorkerService implements WorkerServiceContract {
       'earned_wage': earnedWage,
       'paid_amount': '0.00',
       'pending_amount': earnedWage,
-      'payment_status':
-          earnedWage == null ? 'not_confirmed' : 'unpaid',
+      'payment_status': earnedWage == null ? 'not_confirmed' : 'unpaid',
       'notes': notes,
     });
 
@@ -256,13 +258,10 @@ class _FakeWorkerService implements WorkerServiceContract {
   }
 
   @override
-  Future<List<WorkerPayment>> getPayments(
-    int assignmentId,
-  ) async {
-    return payments.where(
-      (payment) =>
-          payment.eventWorkerId == assignmentId,
-    ).toList();
+  Future<List<WorkerPayment>> getPayments(int assignmentId) async {
+    return payments
+        .where((payment) => payment.eventWorkerId == assignmentId)
+        .toList();
   }
 
   @override
@@ -308,6 +307,181 @@ class _FakeWorkerService implements WorkerServiceContract {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('Durable worker payments', () {
+    const channel = MethodChannel('sadguru/worker_payments');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    late _FakeWorkerService service;
+    late bool loggedIn;
+    PaymentRecovery recovery({int owner = 1, String environment = 'test'}) =>
+        PaymentRecovery(
+          environment: environment,
+          userId: owner,
+          service: service,
+          isCurrent: () => loggedIn,
+        );
+    const intent = PendingWorkerPayment(
+      assignmentId: 10,
+      amount: '500.00',
+      paymentDate: '2026-12-18',
+      paymentMethod: WorkerPaymentMethod.upi,
+      requestId: _requestId,
+      paymentReference: 'TEST123',
+    );
+
+    setUp(() {
+      loggedIn = true;
+      service = _FakeWorkerService();
+      FlutterSecureStorage.setMockInitialValues({});
+      messenger.setMockMethodCallHandler(channel, (call) async => true);
+    });
+    tearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    test('timeout survives logout and restart, only the owner and backend can retry', () async {
+      final original = recovery();
+      await original.restore();
+      final c = EventWorkerController(
+        eventId: 12,
+        service: service,
+        recovery: original,
+        requestIdFactory: () => _requestId,
+      );
+      await c.load();
+      service.paymentError = const ApiException(
+        message: 'The request timed out',
+      );
+      await c.recordPayment(
+        assignmentId: 10,
+        amount: '500.00',
+        paymentDate: '2026-12-18',
+        paymentMethod: WorkerPaymentMethod.upi,
+        paymentReference: 'TEST123',
+      );
+      expect(c.pendingPayment?.requestId, _requestId);
+      c.dispose();
+      original.dispose();
+      for (final other in [
+        recovery(owner: 2),
+        recovery(environment: 'other'),
+      ]) {
+        await other.restore();
+        expect(other.pending, isNull);
+        await expectLater(
+          other.record(intent, retry: true),
+          throwsA(isA<ApiException>()),
+        );
+      }
+      final restored = recovery();
+      await restored.restore();
+      expect(restored.pending!.encode(), intent.encode());
+      expect(service.paymentRequests, hasLength(1));
+      loggedIn = false;
+      await expectLater(
+        restored.record(intent, retry: true),
+        throwsA(isA<ApiException>()),
+      );
+      loggedIn = true;
+      service.paymentError = null;
+      await restored.record(restored.pending!, retry: true);
+      expect(service.paymentRequests, hasLength(2));
+      expect(service.paymentRequests.first, service.paymentRequests.last);
+      final after = recovery();
+      await after.restore();
+      expect(after.pending, isNull);
+    });
+
+    test(
+      'restart reconciles committed UUID without repeating the request',
+      () async {
+        final first = recovery();
+        await first.restore();
+        service.paymentError = const ApiException(
+          message: 'Expired',
+          statusCode: 401,
+        );
+        await expectLater(
+          first.record(intent, retry: false),
+          throwsA(isA<ApiException>()),
+        );
+        service.payments = [
+          WorkerPayment.fromJson(fixtures.workerPaymentJson()),
+        ];
+        final second = recovery();
+        await second.restore();
+        expect(second.pending, isNull);
+        expect(second.failed, isFalse);
+        expect(service.paymentRequests, hasLength(1));
+      },
+    );
+
+    test('disk failure blocks POST and preserves the saved intent', () async {
+      final first = recovery();
+      await first.restore();
+      messenger.setMockMethodCallHandler(channel, (call) async => false);
+      await expectLater(
+        first.record(intent, retry: false),
+        throwsA(isA<ApiException>()),
+      );
+      expect(service.paymentRequests, isEmpty);
+      expect(first.ready, isFalse);
+      final after = recovery();
+      await after.restore();
+      expect(after.pending?.requestId, intent.requestId);
+    });
+
+    test(
+      'unresolved slot blocks duplicate taps and conflicting history',
+      () async {
+        final first = recovery();
+        await first.restore();
+        service.paymentError = const ApiException(message: 'timeout');
+        final attempt = first.record(intent, retry: false);
+        final blocked = first.record(intent, retry: false);
+        await Future.wait([
+          expectLater(attempt, throwsA(isA<ApiException>())),
+          expectLater(blocked, throwsA(isA<ApiException>())),
+        ]);
+        expect(service.paymentRequests, hasLength(1));
+        service.payments = [
+          WorkerPayment.fromJson({
+            ...fixtures.workerPaymentJson(),
+            'amount': '0.01',
+          }),
+        ];
+        final next = recovery();
+        await next.restore();
+        expect(next.pending?.requestId, _requestId);
+        expect(next.failed, isTrue);
+        await expectLater(
+          next.record(intent, retry: true),
+          throwsA(isA<ApiException>()),
+        );
+        expect(service.paymentRequests, hasLength(1));
+      },
+    );
+
+    test(
+      'definitive rejection reconciles before allowing correction',
+      () async {
+        final first = recovery();
+        await first.restore();
+        service.paymentError = const ApiException(
+          message: 'payment exceeds pending wages',
+          statusCode: 409,
+        );
+        await expectLater(
+          first.record(intent, retry: false),
+          throwsA(isA<ApiException>()),
+        );
+        final next = recovery();
+        await next.restore();
+        expect(next.pending, isNull);
+        expect(service.paymentRequests, hasLength(1));
+      },
+    );
+  });
   late _FakeWorkerService service;
 
   setUp(() {
@@ -336,10 +510,7 @@ void main() {
     });
 
     test('searches and filters workers', () async {
-      await controller.load(
-        search: ' Ramesh ',
-        activeOnly: true,
-      );
+      await controller.load(search: ' Ramesh ', activeOnly: true);
 
       expect(service.lastSearch, 'Ramesh');
       expect(service.lastActiveOnly, isTrue);
@@ -360,9 +531,7 @@ void main() {
       final second = Completer<List<Worker>>();
 
       service.directoryLoader = (search, activeOnly) {
-        return search == 'first'
-            ? first.future
-            : second.future;
+        return search == 'first' ? first.future : second.future;
       };
 
       final oldRequest = controller.searchWorkers('first');
@@ -403,10 +572,7 @@ void main() {
       );
 
       expect(worker?.name, 'Ramesh Kumar');
-      expect(
-        controller.findWorker(1)?.name,
-        'Ramesh Kumar',
-      );
+      expect(controller.findWorker(1)?.name, 'Ramesh Kumar');
     });
 
     test('deactivates workers without deleting them', () async {
@@ -451,9 +617,7 @@ void main() {
         message: 'The request timed out',
       );
 
-      final worker = await controller.createWorker(
-        name: 'Suresh',
-      );
+      final worker = await controller.createWorker(name: 'Suresh');
 
       expect(worker?.name, 'Suresh');
       expect(controller.isStale, isTrue);
@@ -467,9 +631,7 @@ void main() {
         statusCode: 403,
       );
 
-      final worker = await controller.createWorker(
-        name: 'Suresh',
-      );
+      final worker = await controller.createWorker(name: 'Suresh');
 
       expect(worker, isNull);
       expect(controller.error?.type, AppErrorType.forbidden);
@@ -530,6 +692,34 @@ void main() {
       expect(controller.summary.unconfirmedWorkers, 1);
       expect(service.assignmentCount, 1);
     });
+
+    test(
+      'removal refreshes an unpaid assignment and preserves the profile',
+      () async {
+        service.summary = EventWorkerSummary.empty(12);
+        await controller.load();
+        final assignment = await controller.assignWorker(
+          workerId: 1,
+          workRole: 'Cook',
+          agreedWage: '1250.00',
+        );
+        expect(await controller.removeAssignment(assignment!.id), isTrue);
+        expect(controller.totalWorkers, 0);
+        expect(controller.totalAgreedWages, '0.00');
+        expect(controller.isWorkerAssigned(1), isFalse);
+        expect(service.directory.single.id, 1);
+      },
+    );
+
+    test(
+      'removal cannot erase paid work or another event assignment',
+      () async {
+        await controller.load();
+        expect(await controller.removeAssignment(10), isFalse);
+        expect(await controller.removeAssignment(123), isFalse);
+        expect(controller.totalPaid, '500.00');
+      },
+    );
 
     test('confirms wages and refreshes summary', () async {
       service.summary = EventWorkerSummary.empty(12);
@@ -605,10 +795,7 @@ void main() {
       expect(retry, isNotNull);
       expect(service.paymentRequests, hasLength(2));
 
-      expect(
-        service.paymentRequests[0],
-        service.paymentRequests[1],
-      );
+      expect(service.paymentRequests[0], service.paymentRequests[1]);
 
       expect(controller.hasPendingPayment, isFalse);
     });
@@ -665,11 +852,7 @@ void main() {
       expect(second, isNull);
       expect(service.paymentRequests, hasLength(1));
 
-      completer.complete(
-        WorkerPayment.fromJson(
-          fixtures.workerPaymentJson(),
-        ),
-      );
+      completer.complete(WorkerPayment.fromJson(fixtures.workerPaymentJson()));
 
       expect(await first, isNotNull);
       expect(controller.isMutating, isFalse);
@@ -695,11 +878,7 @@ void main() {
     test('loads worker payment history', () async {
       await controller.load();
 
-      service.payments = [
-        WorkerPayment.fromJson(
-          fixtures.workerPaymentJson(),
-        ),
-      ];
+      service.payments = [WorkerPayment.fromJson(fixtures.workerPaymentJson())];
 
       final payments = await controller.loadPayments(10);
 

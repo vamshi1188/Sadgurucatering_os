@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:sadguru_catering/app/sadguru_app.dart';
@@ -13,11 +14,108 @@ void main() {
   late AppConfig config;
 
   setUp(() {
+    FlutterSecureStorage.setMockInitialValues({});
     config = const AppConfig(
       environment: AppEnvironment.development,
       apiBaseUrl: 'http://127.0.0.1:1/api/v1',
     );
   });
+
+  testWidgets(
+    'five destinations and owner registration fit a narrow phone in both languages',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 700);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        SadguruApp(
+          config: config,
+          apiClient: createTestApiClient(),
+          initialAuthenticationState: authenticatedOwner,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widgetList<NavigationDestination>(
+              find.byType(NavigationDestination),
+            )
+            .map((d) => d.label),
+        ['Dashboard', 'Events', 'Workers', 'Finance', 'Settings'],
+      );
+      await tester.tap(find.text('Workers'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Add worker'));
+      await tester.pumpAndSettle();
+      expect(find.text('Worker name'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.language));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('తెలుగు'));
+      await tester.pumpAndSettle();
+      expect(find.text('సిబ్బంది'), findsWidgets);
+      await tester.tap(find.byTooltip('సిబ్బందిని చేర్చండి'));
+      await tester.pumpAndSettle();
+      expect(find.text('పేరు'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'owner opens existing assignment payment form from outstanding wages',
+    (tester) async {
+      final requests = <String>[];
+      await tester.pumpWidget(
+        SadguruApp(
+          config: config,
+          apiClient: createTestApiClient(
+            onRequest: (options) => requests.add(options.path),
+          ),
+          initialAuthenticationState: authenticatedOwner,
+        ),
+      );
+      await tester.pumpAndSettle();
+      Future<void> open(String text) async {
+        final label = find.text(text).first;
+        if (label.evaluate().isEmpty) {
+          await tester.scrollUntilVisible(
+            label,
+            200,
+            scrollable: find.byType(Scrollable).first,
+          );
+        }
+        await tester.ensureVisible(label);
+        await tester.pumpAndSettle();
+        await tester.tap(label);
+        await tester.pumpAndSettle();
+      }
+
+      await open('Workers');
+      await open('This Month');
+      await open('Reports');
+      await open('Outstanding wages');
+      await open('View unpaid assignments');
+      await open('Record payment');
+      expect(
+        requests,
+        containsAll([
+          '/workers/outstanding',
+          '/workers/1/events',
+          '/events/12/workers',
+        ]),
+      );
+      expect(find.text('Record worker payment'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(
+        requests.where((path) => path == '/workers/1/events'),
+        hasLength(2),
+      );
+      expect(requests, isNot(contains('/event-workers/10/payments')));
+    },
+  );
 
   testWidgets('starts on dashboard', (tester) async {
     final apiClient = createTestApiClient();
@@ -34,6 +132,7 @@ void main() {
 
     expect(find.text('Dashboard'), findsWidgets);
     expect(find.text('Events'), findsOneWidget);
+    expect(find.text('Workers'), findsOneWidget);
     expect(find.text('Finance'), findsOneWidget);
     expect(find.text('Settings'), findsOneWidget);
   });
@@ -64,6 +163,14 @@ void main() {
     expect(find.text('Events'), findsWidgets);
     expect(find.text('Finance'), findsOneWidget);
 
+    await tester.tap(find.text('Workers'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      2,
+    );
+    expect(find.text('₹4,500.00'), findsWidgets);
+    expect(find.byTooltip('Add worker'), findsOneWidget);
     await tester.tap(find.text('Finance'));
     await tester.pumpAndSettle();
 
@@ -157,6 +264,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.tap(find.text('Workers'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Add worker'), findsNothing);
+    expect(find.text('₹4,500.00'), findsWidgets);
     await tester.tap(find.text('Events'));
     await tester.pumpAndSettle();
     expect(find.text('Wedding Reception'), findsOneWidget);

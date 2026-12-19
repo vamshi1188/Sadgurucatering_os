@@ -1,4 +1,7 @@
+import 'dart:convert';
 import 'dart:typed_data';
+
+import 'workforce_fixture.dart';
 
 import 'package:dio/dio.dart';
 import 'package:sadguru_catering/core/network/api_client.dart';
@@ -53,7 +56,10 @@ class _DashboardResponseAdapter implements HttpClientAdapter {
 
     final String responseBody;
 
-    if (includeTestEvent && isEventListRequest) {
+    if (options.path.startsWith('/workers') ||
+        options.path == '/events/12/workers') {
+      responseBody = jsonEncode({'data': workforceData(options)});
+    } else if (includeTestEvent && isEventListRequest) {
       responseBody = '{"data":[$_eventJson]}';
     } else if (isFinanceReportRequest) {
       responseBody =

@@ -1,4 +1,3 @@
-
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -8,34 +7,22 @@ import '../../../core/errors/error_handler.dart';
 import '../../../core/network/api_exception.dart';
 import '../models/worker.dart';
 import '../services/worker_service_contract.dart';
+import 'payment_recovery.dart';
 
-/// Preserves the original payment details for safe retries.
-class PendingWorkerPayment {
-  const PendingWorkerPayment({
-    required this.assignmentId,
-    required this.amount,
-    required this.paymentDate,
-    required this.paymentMethod,
-    required this.requestId,
-    this.paymentReference,
-  });
-
-  final int assignmentId;
-  final String amount;
-  final String paymentDate;
-  final WorkerPaymentMethod paymentMethod;
-  final String requestId;
-  final String? paymentReference;
-}
+export 'payment_recovery.dart' show PendingWorkerPayment;
 
 class EventWorkerController extends ChangeNotifier {
   EventWorkerController({
     required this.eventId,
+    this.recovery,
+    this.onAssignmentsChanged,
     required this.service,
     String Function()? requestIdFactory,
   }) : _requestIdFactory = requestIdFactory ?? _generateRequestId,
        _summary = EventWorkerSummary.empty(eventId);
 
+  final PaymentRecovery? recovery;
+  final VoidCallback? onAssignmentsChanged;
   final int eventId;
   final WorkerServiceContract service;
   final String Function() _requestIdFactory;
@@ -59,11 +46,9 @@ class EventWorkerController extends ChangeNotifier {
 
   EventWorkerSummary get summary => _summary;
 
-  List<EventWorker> get workers =>
-      List.unmodifiable(_summary.workers);
+  List<EventWorker> get workers => List.unmodifiable(_summary.workers);
 
-  List<WorkerPayment> get payments =>
-      List.unmodifiable(_payments);
+  List<WorkerPayment> get payments => List.unmodifiable(_payments);
 
   int? get paymentAssignmentId => _paymentAssignmentId;
 
@@ -75,8 +60,7 @@ class EventWorkerController extends ChangeNotifier {
   bool get hasLoaded => _hasLoaded;
   bool get isStale => _isStale;
 
-  bool get isBusy =>
-      _isLoading || _isMutating || _isLoadingPayments;
+  bool get isBusy => _isLoading || _isMutating || _isLoadingPayments;
 
   bool get isEmpty => _summary.workers.isEmpty;
 
@@ -90,10 +74,18 @@ class EventWorkerController extends ChangeNotifier {
 
   String get totalPending => _summary.totalPending;
 
-  PendingWorkerPayment? get pendingPayment =>
-      _pendingPayment;
+  PendingWorkerPayment? get pendingPayment {
+    if (recovery == null) return _pendingPayment;
+    final intent = recovery!.pending;
+    return intent != null && findAssignment(intent.assignmentId) != null
+        ? intent
+        : null;
+  }
 
-  bool get hasPendingPayment => _pendingPayment != null;
+  bool get hasPendingPayment => pendingPayment != null;
+  bool get paymentBlocked =>
+      recovery != null &&
+      (!recovery!.ready || recovery!.busy || recovery!.pending != null);
 
   /// Load the event wage summary from the backend.
   Future<void> load() async {
@@ -140,9 +132,7 @@ class EventWorkerController extends ChangeNotifier {
   }
 
   bool isWorkerAssigned(int workerId) {
-    return _summary.workers.any(
-      (worker) => worker.workerId == workerId,
-    );
+    return _summary.workers.any((worker) => worker.workerId == workerId);
   }
 
   /// Assign an existing worker to this event.
@@ -167,6 +157,21 @@ class EventWorkerController extends ChangeNotifier {
     );
   }
 
+  Future<bool> removeAssignment(int id) async {
+    final assignment = findAssignment(id);
+    if (isStale ||
+        paymentBlocked ||
+        assignment == null ||
+        assignment.paidAmount != '0.00') {
+      return false;
+    }
+    return await _runMutation(() async {
+          await service.removeAssignment(id);
+          return true;
+        }) ??
+        false;
+  }
+
   /// Update assignment details and earned wages.
   Future<EventWorker?> updateEventWorker({
     required int assignmentId,
@@ -175,8 +180,7 @@ class EventWorkerController extends ChangeNotifier {
     required String? earnedWage,
     String? notes,
   }) async {
-    if (hasPendingPayment ||
-        findAssignment(assignmentId) == null) {
+    if (hasPendingPayment || findAssignment(assignmentId) == null) {
       return null;
     }
 
@@ -216,12 +220,8 @@ class EventWorkerController extends ChangeNotifier {
   }
 
   /// Retrieve payment history for a worker assignment.
-  Future<List<WorkerPayment>?> loadPayments(
-    int assignmentId,
-  ) async {
-    if (_isDisposed ||
-        isBusy ||
-        findAssignment(assignmentId) == null) {
+  Future<List<WorkerPayment>?> loadPayments(int assignmentId) async {
+    if (_isDisposed || isBusy || findAssignment(assignmentId) == null) {
       return null;
     }
 
@@ -233,9 +233,7 @@ class EventWorkerController extends ChangeNotifier {
     _notify();
 
     try {
-      final payments = await service.getPayments(
-        assignmentId,
-      );
+      final payments = await service.getPayments(assignmentId);
 
       if (!_isDisposed) {
         _payments = List.unmodifiable(payments);
@@ -270,6 +268,7 @@ class EventWorkerController extends ChangeNotifier {
     if (_isDisposed ||
         isBusy ||
         hasPendingPayment ||
+        paymentBlocked ||
         !_hasLoaded ||
         _isStale) {
       return null;
@@ -291,30 +290,22 @@ class EventWorkerController extends ChangeNotifier {
     );
 
     return _runMutation(() async {
-      _pendingPayment = payment;
+      if (recovery == null) _pendingPayment = payment;
 
-      return _submitPayment(
-        payment,
-        isRetry: false,
-      );
+      return _submitPayment(payment, isRetry: false);
     });
   }
 
   /// Retry an unresolved payment using the original UUID
   /// and unchanged payment details.
   Future<WorkerPayment?> retryPendingPayment() async {
-    final payment = _pendingPayment;
+    final payment = pendingPayment;
 
     if (payment == null || _isDisposed || isBusy) {
       return null;
     }
 
-    return _runMutation(
-      () => _submitPayment(
-        payment,
-        isRetry: true,
-      ),
-    );
+    return _runMutation(() => _submitPayment(payment, isRetry: true));
   }
 
   Future<WorkerPayment> _submitPayment(
@@ -325,16 +316,9 @@ class EventWorkerController extends ChangeNotifier {
     _payments = const [];
     _paymentAssignmentId = null;
 
+    if (recovery != null) return recovery!.record(payment, retry: isRetry);
     try {
-      final result = await service.recordPayment(
-        assignmentId: payment.assignmentId,
-        amount: payment.amount,
-        paymentDate: payment.paymentDate,
-        paymentMethod: payment.paymentMethod,
-        requestId: payment.requestId,
-        paymentReference: payment.paymentReference,
-      );
-
+      final result = await payment.send(service);
       _pendingPayment = null;
 
       return result;
@@ -362,9 +346,7 @@ class EventWorkerController extends ChangeNotifier {
   }
 
   /// Execute a mutation and refresh authoritative totals.
-  Future<T?> _runMutation<T>(
-    Future<T> Function() operation,
-  ) async {
+  Future<T?> _runMutation<T>(Future<T> Function() operation) async {
     if (_isDisposed || isBusy) {
       return null;
     }
@@ -376,15 +358,14 @@ class EventWorkerController extends ChangeNotifier {
 
     try {
       final result = await operation();
+      onAssignmentsChanged?.call();
 
       if (_isDisposed) {
         return result;
       }
 
       try {
-        final summary = await service.getEventWorkers(
-          eventId,
-        );
+        final summary = await service.getEventWorkers(eventId);
 
         if (!_isDisposed) {
           _applySummary(summary);
@@ -438,18 +419,13 @@ class EventWorkerController extends ChangeNotifier {
   static String _generateRequestId() {
     final random = Random.secure();
 
-    final bytes = List<int>.generate(
-      16,
-      (_) => random.nextInt(256),
-    );
+    final bytes = List<int>.generate(16, (_) => random.nextInt(256));
 
     bytes[6] = (bytes[6] & 0x0f) | 0x40;
     bytes[8] = (bytes[8] & 0x3f) | 0x80;
 
     final hex = bytes
-        .map(
-          (byte) => byte.toRadixString(16).padLeft(2, '0'),
-        )
+        .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
         .join();
 
     return '${hex.substring(0, 8)}-'

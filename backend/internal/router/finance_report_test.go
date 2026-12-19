@@ -76,8 +76,8 @@ func TestFinanceReportAuthenticatedRouteReturnsReportEnvelope(t *testing.T) {
 	mock.ExpectBegin()
 	mock.ExpectQuery("(?s)WITH income_total AS").
 		WithArgs(nil, nil).
-		WillReturnRows(sqlmock.NewRows([]string{"income", "expenses", "profit"}).
-			AddRow("10.10", "3.05", "7.05"))
+		WillReturnRows(sqlmock.NewRows([]string{"income", "expenses", "profit", "has_estimates"}).
+			AddRow("10.10", "3.05", "7.05", false))
 	mock.ExpectQuery("(?s)WITH income AS").
 		WithArgs(nil, nil).
 		WillReturnRows(sqlmock.NewRows([]string{
@@ -90,7 +90,7 @@ func TestFinanceReportAuthenticatedRouteReturnsReportEnvelope(t *testing.T) {
 	mock.ExpectQuery("(?s)SELECT\\s+transaction_type").
 		WithArgs(nil, nil, financeReport.DefaultPageSize, 0).
 		WillReturnRows(sqlmock.NewRows([]string{
-			"type", "id", "event_id", "event_title", "description", "amount", "created_at",
+			"type", "id", "event_id", "event_title", "description", "amount", "created_at", "source",
 		}))
 	mock.ExpectCommit()
 

@@ -132,12 +132,14 @@ class WorkerController extends ChangeNotifier {
   Future<Worker?> createWorker({
     required String name,
     String? phone,
+    String? address,
     String? defaultRole,
   }) {
     return _runMutation(
       () => _service.createWorker(
         name: name,
         phone: phone,
+        address: address,
         defaultRole: defaultRole,
       ),
     );
@@ -149,6 +151,7 @@ class WorkerController extends ChangeNotifier {
     required String name,
     required bool active,
     String? phone,
+    String? address,
     String? defaultRole,
   }) {
     return _runMutation(
@@ -157,6 +160,7 @@ class WorkerController extends ChangeNotifier {
         name: name,
         active: active,
         phone: phone,
+        address: address,
         defaultRole: defaultRole,
       ),
     );

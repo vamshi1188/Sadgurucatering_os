@@ -474,4 +474,485 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get aboutDescription =>
       'Sadguru Catering OS helps manage catering events, finances, and business operations.';
+
+  @override
+  String get workers => 'Workers';
+
+  @override
+  String get addWorker => 'Add worker';
+
+  @override
+  String get editWorker => 'Edit worker';
+
+  @override
+  String get workerDirectory => 'Worker directory';
+
+  @override
+  String get workerName => 'Worker name';
+
+  @override
+  String get workerProfile => 'Worker profile';
+
+  @override
+  String get searchWorkers => 'Search workers';
+
+  @override
+  String get workerHint => 'Name, phone or role';
+
+  @override
+  String get workerRole => 'Default role (optional)';
+
+  @override
+  String get workerPhone => 'Phone number (optional)';
+
+  @override
+  String get roleHint => 'Cook, helper, driver';
+
+  @override
+  String get workerRegistered => 'Worker registered successfully';
+
+  @override
+  String get workerUpdated => 'Worker updated successfully';
+
+  @override
+  String get workerInactive =>
+      'Inactive workers cannot be assigned to new events.';
+
+  @override
+  String get selectWorker => 'Select worker';
+
+  @override
+  String get activeOnly => 'Active workers only';
+
+  @override
+  String get alreadyAssigned => 'Already assigned';
+
+  @override
+  String workerCount(int count) {
+    return '$count workers';
+  }
+
+  @override
+  String get workerRequired => 'This field is required';
+
+  @override
+  String maxCharacters(int count) {
+    return 'Use at most $count characters';
+  }
+
+  @override
+  String get noWorkers => 'No workers found';
+
+  @override
+  String get refresh => 'Refresh';
+
+  @override
+  String get workPeriod => 'Reporting period';
+
+  @override
+  String get lastWeek => 'Last week';
+
+  @override
+  String get lastMonth => 'Last month';
+
+  @override
+  String get lastYear => 'Last year';
+
+  @override
+  String workDates(String start, String end) {
+    return '$start – $end';
+  }
+
+  @override
+  String get workFilter => 'Filter';
+
+  @override
+  String get workSort => 'Sort by';
+
+  @override
+  String get workAll => 'All';
+
+  @override
+  String get workEarned => 'Confirmed earnings';
+
+  @override
+  String get workPaid => 'Paid against these assignments';
+
+  @override
+  String get workOwed => 'Still due for these assignments';
+
+  @override
+  String get workCash => 'Payments by payment date';
+
+  @override
+  String get workLifetime => 'All-time outstanding';
+
+  @override
+  String get workDetails => 'Report details';
+
+  @override
+  String get workScope =>
+      'Earnings use event dates. Balances include all payments recorded to date. Work counts use confirmed wages for events through today.';
+
+  @override
+  String get workRegistered => 'Registered workers';
+
+  @override
+  String get workAssigned => 'Assigned workers';
+
+  @override
+  String get workConfirmed => 'Workers who worked';
+
+  @override
+  String get assignedEvents => 'Assigned events';
+
+  @override
+  String get workedEvents => 'Events worked';
+
+  @override
+  String get workAssignments => 'Assignments';
+
+  @override
+  String get workConfirmedCount => 'Confirmed assignments';
+
+  @override
+  String get workAgreed => 'Agreed wages';
+
+  @override
+  String get workUnconfirmed => 'Unconfirmed wages';
+
+  @override
+  String get workOpen => 'Unconfirmed assignments';
+
+  @override
+  String get workAgreedOpen => 'Agreed, awaiting confirmation';
+
+  @override
+  String get workAverage => 'Average per confirmed assignment';
+
+  @override
+  String get workHighest => 'Highest event wage';
+
+  @override
+  String get workOutstanding => 'Outstanding wages';
+
+  @override
+  String get workRankings => 'Top workers';
+
+  @override
+  String workTop(int count) {
+    return 'Top $count';
+  }
+
+  @override
+  String get workLimit => 'Show';
+
+  @override
+  String get workAnalytics => 'Earnings trends';
+
+  @override
+  String get workActivity => 'Recent activity';
+
+  @override
+  String get workOldest => 'Oldest outstanding event';
+
+  @override
+  String get workUnpaid => 'Unpaid assignments';
+
+  @override
+  String get workPartial => 'Partially paid assignments';
+
+  @override
+  String get workHistory => 'Event history';
+
+  @override
+  String workRegisteredOn(String date) {
+    return 'Registered on $date';
+  }
+
+  @override
+  String get workStale =>
+      'These figures may be out of date. Refresh before making changes.';
+
+  @override
+  String get workEmpty => 'No matching records for this period';
+
+  @override
+  String workRank(int rank, String name) {
+    return 'Rank $rank · $name';
+  }
+
+  @override
+  String workID(int id) {
+    return 'Worker ID $id';
+  }
+
+  @override
+  String get workProfileLink => 'View profile';
+
+  @override
+  String get workDueLink => 'View unpaid assignments';
+
+  @override
+  String workUpdated(String date) {
+    return 'Last activity $date';
+  }
+
+  @override
+  String get workNotConfirmed => 'Not confirmed';
+
+  @override
+  String get workUnpaidStatus => 'Unpaid';
+
+  @override
+  String get workPartialStatus => 'Partial';
+
+  @override
+  String get workPaidStatus => 'Paid';
+
+  @override
+  String get workSign =>
+      'Record a payment that has already been made. This does not transfer money.';
+
+  @override
+  String get workRecord => 'Record payment';
+
+  @override
+  String get workPay => 'Record worker payment';
+
+  @override
+  String get workPaymentHistory => 'Payment history';
+
+  @override
+  String get workTransaction => 'Transaction ID';
+
+  @override
+  String get workReference => 'Reference';
+
+  @override
+  String get workRecorded => 'Recorded at';
+
+  @override
+  String get workRequest => 'Request ID';
+
+  @override
+  String get workRecorder => 'Recorded by user';
+
+  @override
+  String get workMethod => 'Payment method';
+
+  @override
+  String get workDate => 'Payment date';
+
+  @override
+  String workDateValue(String date) {
+    return 'Payment date $date';
+  }
+
+  @override
+  String get methodCash => 'Cash';
+
+  @override
+  String get methodUPI => 'UPI';
+
+  @override
+  String get methodBank => 'Bank transfer';
+
+  @override
+  String get methodOther => 'Other';
+
+  @override
+  String get workSuccess => 'Payment recorded successfully';
+
+  @override
+  String get workConfirmPayment => 'Confirm payment record';
+
+  @override
+  String workConfirmDetails(
+    String name,
+    String amount,
+    String method,
+    String date,
+  ) {
+    return '$name\n$amount · $method\n$date\n\nConfirm this payment has already been made.';
+  }
+
+  @override
+  String get workFull => 'Use full balance';
+
+  @override
+  String get workPaymentAmount => 'Payment amount';
+
+  @override
+  String workLimitAmount(String amount) {
+    return 'Payment cannot exceed $amount';
+  }
+
+  @override
+  String get workPaidAlready => 'Already paid';
+
+  @override
+  String get workRefHint => 'UPI reference or receipt';
+
+  @override
+  String get workOptionalRef => 'Reference (optional)';
+
+  @override
+  String get workRecovery => 'Unresolved payment';
+
+  @override
+  String get workRecoveryHint =>
+      'This record may already exist. Do not pay again. Check history or retry only the original record.';
+
+  @override
+  String get workRetry => 'Retry original record';
+
+  @override
+  String get workCheck => 'Check payment history';
+
+  @override
+  String get workStorage =>
+      'Cannot verify saved payment details. Recording is paused. Check again before continuing.';
+
+  @override
+  String get workReview => 'Review payment';
+
+  @override
+  String workIntent(int id, String amount, String date) {
+    return 'Assignment $id · $amount · $date';
+  }
+
+  @override
+  String get workRejected =>
+      'Payment was not recorded. Review the current balance.';
+
+  @override
+  String get workHold =>
+      'Resolve the pending payment before editing assignments.';
+
+  @override
+  String get workAssignedSuccess => 'Worker assigned successfully';
+
+  @override
+  String get workEditedSuccess => 'Worker assignment updated successfully';
+
+  @override
+  String get assignWorker => 'Assign worker';
+
+  @override
+  String get workSearchAssigned => 'Search assigned workers';
+
+  @override
+  String workSearchCount(int shown, int total) {
+    return '$shown of $total workers';
+  }
+
+  @override
+  String workWageWarning(int count) {
+    return '$count unconfirmed assignments are excluded from earnings and balances.';
+  }
+
+  @override
+  String get workNoneAssigned => 'No workers assigned to this event';
+
+  @override
+  String get workWages => 'Worker wages';
+
+  @override
+  String get workEditAssignment => 'Edit assignment';
+
+  @override
+  String get workConfirm => 'Confirm wages';
+
+  @override
+  String get workConfirmHint =>
+      'Confirm the actual amount earned by the worker.';
+
+  @override
+  String get workConfirmLater =>
+      'Earned wages can be confirmed after the worker is assigned.';
+
+  @override
+  String workMinWage(String amount) {
+    return 'Wages cannot be below $amount already paid';
+  }
+
+  @override
+  String get workUseAgreed => 'Use agreed wage';
+
+  @override
+  String get workNotes => 'Notes (optional)';
+
+  @override
+  String get workInstructions => 'Work details or instructions';
+
+  @override
+  String get workRole => 'Work role';
+
+  @override
+  String get workNewAssignment => 'New event assignment';
+
+  @override
+  String get workExistingAssignment => 'Existing event worker';
+
+  @override
+  String workPaymentCount(int count) {
+    return 'Payments recorded $count';
+  }
+
+  @override
+  String get workNoPayments => 'No payments recorded';
+
+  @override
+  String get workTxDetails => 'Transaction details';
+
+  @override
+  String get workTxList => 'Payment transactions';
+
+  @override
+  String get workBalance => 'Pending wages';
+
+  @override
+  String get workSpent => 'Paid to workers';
+
+  @override
+  String get workLifetimeEarned => 'Lifetime earnings';
+
+  @override
+  String get workByWorker => 'Earnings by worker';
+
+  @override
+  String get workMore => 'More options';
+
+  @override
+  String get workReports => 'Reports';
+
+  @override
+  String get workEstimate => 'Estimated wage';
+
+  @override
+  String get workWage => 'Worker wage';
+
+  @override
+  String get workCostNote =>
+      'Expenses include estimated wages until you confirm them in Workers.';
+
+  @override
+  String get workAddress => 'Address';
+
+  @override
+  String get workRemove => 'Remove from event';
+
+  @override
+  String get workRemoveConfirm =>
+      'Remove this assignment and its wage from the event, earnings and expenses? The worker profile will stay.';
+
+  @override
+  String get workRemoved => 'Worker removed from this event';
+
+  @override
+  String get workLatest => 'Latest assignment';
+
+  @override
+  String get workCost => 'Wage cost incl. estimates';
 }

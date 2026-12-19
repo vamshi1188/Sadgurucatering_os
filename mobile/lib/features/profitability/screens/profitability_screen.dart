@@ -67,6 +67,11 @@ class _ProfitabilityScreenState extends State<ProfitabilityScreen> {
             ),
             children: [
               ProfitabilitySummary(profitability: profitability),
+              if (profitability.hasEstimates)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text(l10n.workCostNote),
+                ),
               if (error != null) ...[
                 const SizedBox(height: AppSpacing.small),
                 Text(

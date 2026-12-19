@@ -15,10 +15,14 @@ abstract interface class WorkerServiceContract {
   /// Retrieve an individual worker profile.
   Future<Worker> getWorker(int workerId);
 
+  /// Remove an unpaid event assignment while retaining the profile.
+  Future<void> removeAssignment(int id);
+
   /// Register a new worker.
   Future<Worker> createWorker({
     required String name,
     String? phone,
+    String? address,
     String? defaultRole,
   });
 
@@ -30,6 +34,7 @@ abstract interface class WorkerServiceContract {
     required String name,
     required bool active,
     String? phone,
+    String? address,
     String? defaultRole,
   });
 

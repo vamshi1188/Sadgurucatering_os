@@ -31,6 +31,23 @@ void main() {
       expect(model.toJson()['profit'], '800.25');
     });
 
+    test(
+      'includes estimated wages and accepts totals above a single wage limit',
+      () {
+        final model = Profitability.fromJson(
+          _financials(
+            totalExpenses: '10000000000.00',
+            profit: '-9999999000.00',
+            expenses: [
+              {'source': 'worker_estimate'},
+            ],
+          ),
+        );
+        expect(model.hasEstimates, isTrue);
+        expect(model.totalExpenses, '10000000000.00');
+      },
+    );
+
     test('preserves negative profit', () {
       final model = Profitability.fromJson(
         _financials(
@@ -101,7 +118,12 @@ void main() {
 
     test('rejects malformed or out-of-range monetary strings', () {
       for (final field in ['total_income', 'total_expenses', 'profit']) {
-        for (final value in ['abc', '', '1.234', '10000000000.00']) {
+        for (final value in [
+          'abc',
+          '',
+          '1.234',
+          '10000000000000000000000.00',
+        ]) {
           expect(
             () => Profitability.fromJson(_financials()..[field] = value),
             throwsA(isA<FormatException>()),

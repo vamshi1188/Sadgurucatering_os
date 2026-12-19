@@ -61,7 +61,7 @@ class _WorkerDirectoryScreenState extends State<WorkerDirectoryScreen> {
       context: context,
       barrierDismissible: false,
       builder: (context) =>
-          _WorkerFormDialog(controller: controller, worker: worker),
+          WorkerFormDialog(controller: controller, worker: worker),
     );
 
     if (!mounted || saved == null) {
@@ -74,8 +74,8 @@ class _WorkerDirectoryScreenState extends State<WorkerDirectoryScreen> {
         SnackBar(
           content: Text(
             worker == null
-                ? 'Worker registered successfully'
-                : 'Worker updated successfully',
+                ? AppLocalizations.of(context)!.workerRegistered
+                : AppLocalizations.of(context)!.workerUpdated,
           ),
         ),
       );
@@ -116,7 +116,9 @@ class _WorkerDirectoryScreenState extends State<WorkerDirectoryScreen> {
         return Scaffold(
           appBar: AppBar(
             title: Text(
-              widget.selectionMode ? 'Select worker' : 'Worker directory',
+              widget.selectionMode
+                  ? AppLocalizations.of(context)!.selectWorker
+                  : AppLocalizations.of(context)!.workerDirectory,
             ),
             actions: [
               IconButton(
@@ -130,7 +132,7 @@ class _WorkerDirectoryScreenState extends State<WorkerDirectoryScreen> {
               ? FloatingActionButton.extended(
                   onPressed: controller.isBusy ? null : () => _openForm(),
                   icon: const Icon(Icons.person_add_alt_1),
-                  label: const Text('Add worker'),
+                  label: Text(AppLocalizations.of(context)!.addWorker),
                 )
               : null,
           body: SafeArea(
@@ -144,8 +146,8 @@ class _WorkerDirectoryScreenState extends State<WorkerDirectoryScreen> {
                     textInputAction: TextInputAction.search,
                     onSubmitted: (_) => _search(),
                     decoration: InputDecoration(
-                      labelText: 'Search workers',
-                      hintText: 'Enter worker name',
+                      labelText: AppLocalizations.of(context)!.searchWorkers,
+                      hintText: AppLocalizations.of(context)!.workerHint,
                       prefixIcon: IconButton(
                         onPressed: controller.isMutating ? null : _search,
                         icon: const Icon(Icons.search),
@@ -161,7 +163,7 @@ class _WorkerDirectoryScreenState extends State<WorkerDirectoryScreen> {
 
                 if (!widget.selectionMode)
                   SwitchListTile(
-                    title: const Text('Active workers only'),
+                    title: Text(AppLocalizations.of(context)!.activeOnly),
                     value: controller.activeOnly,
                     onChanged: controller.isMutating
                         ? null
@@ -218,29 +220,26 @@ class _WorkerDirectoryScreenState extends State<WorkerDirectoryScreen> {
             ),
 
           if (controller.isStale && controller.hasLoaded)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(bottom: AppSpacing.medium),
-              child: Text(
-                'Worker information may be outdated. '
-                'Refresh to get the latest records.',
-              ),
+              child: Text(AppLocalizations.of(context)!.workStale),
             ),
 
           Text(
-            '${controller.workers.length} workers',
+            l10n.workerCount(controller.workers.length),
             style: Theme.of(context).textTheme.titleMedium,
           ),
 
           const SizedBox(height: AppSpacing.medium),
 
           if (controller.workers.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(vertical: AppSpacing.extraLarge),
               child: Column(
                 children: [
                   Icon(Icons.groups_outlined, size: 56),
                   SizedBox(height: AppSpacing.medium),
-                  Text('No workers found'),
+                  Text(AppLocalizations.of(context)!.noWorkers),
                 ],
               ),
             ),
@@ -307,7 +306,7 @@ class _WorkerCard extends StatelessWidget {
 
             Text(
               alreadyAssigned
-                  ? 'Already assigned'
+                  ? AppLocalizations.of(context)!.alreadyAssigned
                   : worker.active
                   ? l10n.active
                   : l10n.inactive,
@@ -326,14 +325,14 @@ class _WorkerCard extends StatelessWidget {
           children: [
             if (onEdit != null)
               IconButton(
-                tooltip: 'Edit worker',
+                tooltip: AppLocalizations.of(context)!.editWorker,
                 onPressed: onEdit,
                 icon: const Icon(Icons.edit_outlined),
               ),
 
             if (onSelect != null)
               IconButton(
-                tooltip: 'Select worker',
+                tooltip: AppLocalizations.of(context)!.selectWorker,
                 onPressed: onSelect,
                 icon: const Icon(Icons.check_circle_outline),
               ),
@@ -344,21 +343,21 @@ class _WorkerCard extends StatelessWidget {
   }
 }
 
-class _WorkerFormDialog extends StatefulWidget {
-  const _WorkerFormDialog({required this.controller, this.worker});
+class WorkerFormDialog extends StatefulWidget {
+  const WorkerFormDialog({super.key, required this.controller, this.worker});
 
   final WorkerController controller;
   final Worker? worker;
 
   @override
-  State<_WorkerFormDialog> createState() => _WorkerFormDialogState();
+  State<WorkerFormDialog> createState() => _WorkerFormDialogState();
 }
 
-class _WorkerFormDialogState extends State<_WorkerFormDialog> {
+class _WorkerFormDialogState extends State<WorkerFormDialog> {
   final _formKey = GlobalKey<FormState>();
 
   late final TextEditingController _nameController;
-  late final TextEditingController _phoneController;
+  late final TextEditingController _phoneController, _addressController;
   late final TextEditingController _roleController;
 
   late bool _active;
@@ -374,6 +373,7 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
 
     _nameController = TextEditingController(text: widget.worker?.name ?? '');
 
+    _addressController = TextEditingController(text: widget.worker?.address);
     _phoneController = TextEditingController(text: widget.worker?.phone ?? '');
 
     _roleController = TextEditingController(
@@ -387,6 +387,7 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
   void dispose() {
     _nameController.dispose();
     _phoneController.dispose();
+    _addressController.dispose();
     _roleController.dispose();
 
     super.dispose();
@@ -400,11 +401,11 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
     final text = value?.trim() ?? '';
 
     if (requiredField && text.isEmpty) {
-      return 'This field is required';
+      return AppLocalizations.of(context)!.workerRequired;
     }
 
     if (text.runes.length > maximumLength) {
-      return 'Maximum $maximumLength characters allowed';
+      return AppLocalizations.of(context)!.maxCharacters(maximumLength);
     }
 
     return null;
@@ -440,12 +441,14 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
         name: name,
         active: _active,
         phone: phone,
+        address: _addressController.text.trim(),
         defaultRole: role,
       );
     } else {
       saved = await widget.controller.createWorker(
         name: name,
         phone: phone,
+        address: _addressController.text.trim(),
         defaultRole: role,
       );
     }
@@ -465,7 +468,7 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
       _saving = false;
 
       _errorMessage = error == null
-          ? 'Unable to save worker. Please try again.'
+          ? AppLocalizations.of(context)!.unknownError
           : localizedAppErrorMessage(l10n, error);
     });
   }
@@ -477,7 +480,11 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
     return PopScope(
       canPop: !_saving,
       child: AlertDialog(
-        title: Text(_isEditing ? 'Edit worker' : 'Add worker'),
+        title: Text(
+          _isEditing
+              ? AppLocalizations.of(context)!.editWorker
+              : AppLocalizations.of(context)!.addWorker,
+        ),
         content: SizedBox(
           width: 400,
           child: SingleChildScrollView(
@@ -491,8 +498,8 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
                     enabled: !_saving,
                     textCapitalization: TextCapitalization.words,
                     textInputAction: TextInputAction.next,
-                    decoration: const InputDecoration(
-                      labelText: 'Worker name',
+                    decoration: InputDecoration(
+                      labelText: AppLocalizations.of(context)!.workerName,
                       border: OutlineInputBorder(),
                     ),
                     validator: (value) => _validateText(
@@ -509,8 +516,8 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
                     enabled: !_saving,
                     keyboardType: TextInputType.phone,
                     textInputAction: TextInputAction.next,
-                    decoration: const InputDecoration(
-                      labelText: 'Phone number (optional)',
+                    decoration: InputDecoration(
+                      labelText: AppLocalizations.of(context)!.workerPhone,
                       border: OutlineInputBorder(),
                     ),
                     validator: (value) =>
@@ -520,12 +527,26 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
                   const SizedBox(height: AppSpacing.medium),
 
                   TextFormField(
+                    controller: _addressController,
+                    enabled: !_saving,
+                    maxLines: 2,
+                    textInputAction: TextInputAction.next,
+                    keyboardType: TextInputType.streetAddress,
+                    decoration: InputDecoration(
+                      labelText: l10n.workAddress,
+                      border: const OutlineInputBorder(),
+                    ),
+                    validator: (value) =>
+                        _validateText(value, maximumLength: 500),
+                  ),
+                  const SizedBox(height: AppSpacing.medium),
+                  TextFormField(
                     controller: _roleController,
                     enabled: !_saving,
                     textCapitalization: TextCapitalization.words,
-                    decoration: const InputDecoration(
-                      labelText: 'Default role (optional)',
-                      hintText: 'Cook, helper, driver',
+                    decoration: InputDecoration(
+                      labelText: AppLocalizations.of(context)!.workerRole,
+                      hintText: AppLocalizations.of(context)!.roleHint,
                       border: OutlineInputBorder(),
                     ),
                     validator: (value) =>
@@ -536,9 +557,8 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       title: Text(l10n.active),
-                      subtitle: const Text(
-                        'Inactive workers cannot be assigned '
-                        'to new events.',
+                      subtitle: Text(
+                        AppLocalizations.of(context)!.workerInactive,
                       ),
                       value: _active,
                       onChanged: _saving

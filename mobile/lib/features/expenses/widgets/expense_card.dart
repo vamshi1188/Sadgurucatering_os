@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/design/app_radii.dart';
 import '../../../core/design/app_spacing.dart';
 import '../models/expense.dart';
+import '../../../localization/app_localizations.dart';
 
 class ExpenseCard extends StatelessWidget {
   const ExpenseCard({
@@ -38,7 +39,14 @@ class ExpenseCard extends StatelessWidget {
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: AppSpacing.small),
-                  Text('$createdAtLabel: ${expense.createdAt.toLocal()}'),
+                  if (expense.source != null)
+                    Text(
+                      expense.source == 'worker_estimate'
+                          ? AppLocalizations.of(context)!.workEstimate
+                          : AppLocalizations.of(context)!.workWage,
+                    )
+                  else
+                    Text('$createdAtLabel: ${expense.createdAt.toLocal()}'),
                 ],
               ),
             ),
@@ -50,7 +58,9 @@ class ExpenseCard extends StatelessWidget {
                   style: Theme.of(context).textTheme.titleMedium
                       ?.copyWith(fontWeight: FontWeight.w800),
                 ),
-                if (onDelete != null)
+                if (onDelete != null &&
+                    expense.source == null &&
+                    expense.id > 0)
                   IconButton(
                     onPressed: onDelete,
                     tooltip: deleteLabel,

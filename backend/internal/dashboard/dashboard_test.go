@@ -17,8 +17,9 @@ func TestRepositorySummaryAggregatesDateRangeAndKeepsEvents(t *testing.T) {
 	}
 	defer db.Close()
 
+	mock.ExpectBegin()
 	mock.ExpectQuery("SELECT COUNT\\(\\*\\)").WithArgs("2026-09-01", "2026-09-02").WillReturnRows(
-		sqlmock.NewRows([]string{"event_count", "upcoming_count", "running_count", "completed_count", "total_income", "total_expenses", "profit"}).AddRow(2, 1, 1, 0, "70000.00", "25000.00", "45000.00"),
+		sqlmock.NewRows([]string{"event_count", "upcoming_count", "running_count", "completed_count", "total_income", "total_expenses", "profit", "has_estimates"}).AddRow(2, 1, 1, 0, "70000.00", "25000.00", "45000.00", false),
 	)
 	mock.ExpectQuery("SELECT e.id, e.title").WithArgs("2026-09-01", "2026-09-02").WillReturnRows(
 		sqlmock.NewRows([]string{"id", "title", "event_date", "venue", "guest_count", "status", "total_income", "total_expenses", "profit"}).
@@ -26,6 +27,7 @@ func TestRepositorySummaryAggregatesDateRangeAndKeepsEvents(t *testing.T) {
 			AddRow(2, "Event B", "2026-09-02", "Hall B", 150, "running", "20000.00", "7000.00", "13000.00"),
 	)
 
+	mock.ExpectCommit()
 	result, err := NewRepository(db).Summary(context.Background(), "2026-09-01", "2026-09-02")
 	if err != nil {
 		t.Fatal(err)
@@ -54,13 +56,15 @@ func TestHandlerReturnsSummaryAndRejectsInvalidDates(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
+	mock.ExpectBegin()
 	mock.ExpectQuery("SELECT COUNT\\(\\*\\)").WithArgs("2026-09-01", "2026-09-01").WillReturnRows(
-		sqlmock.NewRows([]string{"event_count", "upcoming_count", "running_count", "completed_count", "total_income", "total_expenses", "profit"}).AddRow(0, 0, 0, 0, "0.00", "0.00", "0.00"),
+		sqlmock.NewRows([]string{"event_count", "upcoming_count", "running_count", "completed_count", "total_income", "total_expenses", "profit", "has_estimates"}).AddRow(0, 0, 0, 0, "0.00", "0.00", "0.00", false),
 	)
 	mock.ExpectQuery("SELECT e.id, e.title").WithArgs("2026-09-01", "2026-09-01").WillReturnRows(
 		sqlmock.NewRows([]string{"id", "title", "event_date", "venue", "guest_count", "status", "total_income", "total_expenses", "profit"}),
 	)
 
+	mock.ExpectCommit()
 	handler := NewHandler(NewService(NewRepository(db)))
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/api/v1/dashboard/summary?from=2026-09-01&to=2026-09-01", nil)

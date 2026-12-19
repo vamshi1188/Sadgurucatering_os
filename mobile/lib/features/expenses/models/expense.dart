@@ -3,6 +3,7 @@ class Expense {
     required this.id,
     required this.eventId,
     required this.description,
+    this.source,
     required this.amount,
     required this.createdAt,
   });
@@ -10,6 +11,7 @@ class Expense {
   final int id;
   final int eventId;
   final String description;
+  final String? source;
   final String amount;
   final DateTime createdAt;
 
@@ -18,6 +20,7 @@ class Expense {
       id: (json['id'] as num).toInt(),
       eventId: (json['event_id'] as num).toInt(),
       description: json['description'] as String,
+      source: json['source'] as String?,
       amount: json['amount'] as String,
       createdAt: DateTime.parse(json['created_at'] as String),
     );
@@ -28,6 +31,7 @@ class Expense {
       'id': id,
       'event_id': eventId,
       'description': description,
+      if (source != null) 'source': source,
       'amount': amount,
       'created_at': createdAt.toIso8601String(),
     };
