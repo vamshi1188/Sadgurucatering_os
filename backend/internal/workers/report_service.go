@@ -72,6 +72,8 @@ func reportOptions(kind string, id int64, now time.Time, v url.Values) (reportQu
 	q := reportQuery{reportRange: period, Kind: kind, WorkerID: id, Today: now.In(workerBusinessLocation).Format(time.DateOnly), Page: 1, Size: 20}
 	var sorts, filters []string
 	switch kind {
+	case "serving":
+		sorts = []string{"date", "headcount", "wages", "outstanding", "rate"}
 	case "directory":
 		sorts = []string{"earned", "name", "worked", "allocated", "outstanding"}
 		filters = []string{"all", "active", "inactive", "outstanding", "earned", "unconfirmed"}

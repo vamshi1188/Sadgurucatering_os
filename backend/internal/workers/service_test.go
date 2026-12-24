@@ -503,7 +503,7 @@ func (r *workerServiceTestRepository) RecordPayment(
 	method PaymentMethod,
 	reference *string,
 	requestID string,
-	recordedBy int64,
+	recordedBy int64, _ *string,
 ) (WorkerPayment, error) {
 	return r.recordPaymentFunc(
 		ctx,

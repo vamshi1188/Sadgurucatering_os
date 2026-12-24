@@ -128,9 +128,13 @@ func openWorkerIntegrationDB(t *testing.T) *sql.DB {
 		t.Fatal(err)
 	}
 
-	if version != 9 || dirty {
+	latest, err := migrations.Latest(migrationsPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if version != latest || dirty {
 		t.Fatalf(
-			"expected clean migration version 9, got version=%d dirty=%v",
+			"expected clean migration version %d, got version=%d dirty=%v", latest,
 			version,
 			dirty,
 		)

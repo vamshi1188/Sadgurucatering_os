@@ -67,8 +67,10 @@ type EventWorker struct {
 
 // WorkerPayment represents an individual wage payment.
 type WorkerPayment struct {
+	GroupID          int64         `json:"group_id,omitempty"`
+	Payer            *string       `json:"payer,omitempty"`
 	ID               int64         `json:"id"`
-	EventWorkerID    int64         `json:"event_worker_id"`
+	EventWorkerID    int64         `json:"event_worker_id,omitempty"`
 	Amount           string        `json:"amount"`
 	PaymentDate      string        `json:"payment_date"`
 	PaymentMethod    PaymentMethod `json:"payment_method"`

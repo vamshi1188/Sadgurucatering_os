@@ -15,8 +15,8 @@ const paymentColumns = `
 	payment_method,
 	payment_reference,
 	request_id::text,
-	recorded_by,
-	created_at
+	coalesce(actor_id,recorded_by),
+	created_at, payer
 `
 
 // scanWorkerPayment converts a database row into
@@ -33,7 +33,7 @@ func scanWorkerPayment(row scanner) (WorkerPayment, error) {
 		&payment.PaymentReference,
 		&payment.RequestID,
 		&payment.RecordedBy,
-		&payment.CreatedAt,
+		&payment.CreatedAt, &payment.Payer,
 	)
 
 	return payment, err
@@ -53,7 +53,7 @@ func findPaymentRequest(
 	paymentDate string,
 	method PaymentMethod,
 	reference *string,
-	requestID string,
+	requestID string, recordedBy int64, payer *string,
 ) (WorkerPayment, bool, error) {
 	var paymentID int64
 	var matches bool
@@ -67,7 +67,7 @@ func findPaymentRequest(
 				AND payment_date = $4::date
 				AND payment_method = $5
 				AND payment_reference
-					IS NOT DISTINCT FROM $6::text
+					IS NOT DISTINCT FROM $6::text AND payer IS NOT DISTINCT FROM $7::text AND COALESCE(actor_id,recorded_by)=$8
 			)
 		FROM worker_payments
 		WHERE request_id = $1::uuid
@@ -77,7 +77,7 @@ func findPaymentRequest(
 		amount,
 		paymentDate,
 		method,
-		reference,
+		reference, payer, recordedBy,
 	).Scan(&paymentID, &matches)
 
 	if errors.Is(err, sql.ErrNoRows) {
@@ -115,7 +115,7 @@ func (r *Repository) RecordPayment(
 	method PaymentMethod,
 	reference *string,
 	requestID string,
-	recordedBy int64,
+	recordedBy int64, payer *string,
 ) (WorkerPayment, error) {
 	if assignmentID <= 0 || recordedBy <= 0 {
 		return WorkerPayment{}, ErrInvalidInput
@@ -152,7 +152,7 @@ func (r *Repository) RecordPayment(
 		paymentDate,
 		method,
 		reference,
-		requestID,
+		requestID, recordedBy, payer,
 	)
 	if err != nil {
 		return WorkerPayment{}, err
@@ -231,7 +231,7 @@ func (r *Repository) RecordPayment(
 			payment_method,
 			payment_reference,
 			request_id,
-			recorded_by
+			recorded_by, actor_id,payer
 		)
 		VALUES (
 			$1,
@@ -240,7 +240,7 @@ func (r *Repository) RecordPayment(
 			$4,
 			$5,
 			$6::uuid,
-			$7
+			$7,$7,$8
 		)
 		ON CONFLICT (request_id)
 		DO NOTHING
@@ -251,7 +251,7 @@ func (r *Repository) RecordPayment(
 		method,
 		reference,
 		requestID,
-		recordedBy,
+		recordedBy, payer,
 	))
 
 	// Handle a concurrent request using the same request ID.
@@ -264,7 +264,7 @@ func (r *Repository) RecordPayment(
 			paymentDate,
 			method,
 			reference,
-			requestID,
+			requestID, recordedBy, payer,
 		)
 
 		if err != nil {

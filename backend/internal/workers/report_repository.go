@@ -29,6 +29,8 @@ func (r *Repository) Report(ctx context.Context, q reportQuery) (any, error) {
 	}
 	var result any
 	switch q.Kind {
+	case "serving":
+		result, err = servingReport(ctx, tx, q)
 	case "summary":
 		summary := WorkforceSummary{reportRange: q.reportRange, Worker: worker}
 		p := &summary.Earnings
@@ -202,7 +204,7 @@ func assignmentPage(ctx context.Context, tx *sql.Tx, q reportQuery) (ReportPage[
 
 func paymentPage(ctx context.Context, tx *sql.Tx, q reportQuery) (ReportPage[PaymentHistory], error) {
 	query := `SELECT p.id,p.event_worker_id,p.amount,p.payment_date::text,p.payment_method,p.payment_reference,
-   p.request_id::text,p.recorded_by,p.created_at,e.id event_id,e.title
+   p.request_id::text,coalesce(p.actor_id,p.recorded_by),p.created_at,e.id event_id,e.title
    FROM worker_payments p JOIN event_workers a ON a.id=p.event_worker_id JOIN events e ON e.id=a.event_id
    WHERE ($1::date IS NULL OR p.payment_date BETWEEN $1 AND $2::date) AND a.worker_id=$3`
 	return readPage(ctx, tx, q, query, "payment_date DESC,id DESC", []any{q.From, q.To, q.WorkerID}, func(p *PaymentHistory) []any {

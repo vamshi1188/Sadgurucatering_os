@@ -27,6 +27,7 @@ var (
 // workerRepository defines the database operations
 // required by the worker service.
 type workerRepository interface {
+	servingRepository
 	RemoveAssignment(context.Context, int64) error
 	Report(context.Context, reportQuery) (any, error)
 	CreateWorker(
@@ -71,7 +72,7 @@ type workerRepository interface {
 	RecordPayment(
 		context.Context, int64, string,
 		string, PaymentMethod, *string,
-		string, int64,
+		string, int64, *string,
 	) (WorkerPayment, error)
 
 	ListWorkerPayments(
@@ -131,6 +132,7 @@ type UpdateEventWorkerInput struct {
 
 // RecordPaymentInput represents a wage payment request.
 type RecordPaymentInput struct {
+	Payer            *string       `json:"payer"`
 	Amount           string        `json:"amount"`
 	PaymentDate      string        `json:"payment_date"`
 	PaymentMethod    PaymentMethod `json:"payment_method"`
@@ -561,6 +563,13 @@ func (s *Service) RecordPayment(
 	input RecordPaymentInput,
 	recordedBy int64,
 ) (WorkerPayment, error) {
+	return s.pay(ctx, assignmentID, input, recordedBy, false)
+}
+
+func (s *Service) pay(ctx context.Context, assignmentID int64, input RecordPaymentInput, recordedBy int64, serving bool) (WorkerPayment, error) {
+	if input.Payer != nil && *input.Payer != "me" && *input.Payer != "dad" {
+		return WorkerPayment{}, ErrInvalidInput
+	}
 	if assignmentID <= 0 || recordedBy <= 0 {
 		return WorkerPayment{}, ErrInvalidInput
 	}
@@ -611,6 +620,9 @@ func (s *Service) RecordPayment(
 		return WorkerPayment{}, err
 	}
 
+	if serving {
+		return s.repository.payServing(ctx, assignmentID, RecordPaymentInput{Payer: input.Payer, Amount: amount, PaymentDate: date, PaymentMethod: method, PaymentReference: reference, RequestID: requestID}, recordedBy)
+	}
 	return s.repository.RecordPayment(
 		ctx,
 		assignmentID,
@@ -619,7 +631,7 @@ func (s *Service) RecordPayment(
 		method,
 		reference,
 		requestID,
-		recordedBy,
+		recordedBy, input.Payer,
 	)
 }
 
