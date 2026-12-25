@@ -9,6 +9,8 @@ import 'package:sadguru_catering/config/environment.dart';
 import 'package:sadguru_catering/core/network/api_client.dart';
 import 'package:sadguru_catering/features/dashboard/services/dashboard_date_range_service.dart';
 import 'package:sadguru_catering/features/events/services/event_service.dart';
+import 'package:sadguru_catering/features/events/screens/event_details_screen.dart';
+import 'package:sadguru_catering/features/income/services/income_service.dart';
 import 'package:sadguru_catering/features/finance/owners/ledger.dart';
 import 'package:sadguru_catering/features/finance/owners/statement_export.dart';
 import 'package:sadguru_catering/features/workers/models/worker.dart';
@@ -255,7 +257,17 @@ void main() {
       await label('Open calendar');
       await tap(find.byTooltip('Next month'));
       await tap(find.byTooltip('Previous month'));
+      await tap(find.byKey(ValueKey('date-${event.eventDate}')));
+      await label('All statuses');
+      await label('Upcoming');
+      await label('All staffing levels');
+      await label('With staff');
+      expect(find.text(title), findsOneWidget);
       await shot('calendar');
+      await label(title);
+      expect(find.byType(EventWorkspaceScreen), findsOneWidget);
+      await tester.pageBack();
+      await settle();
       await tester.pageBack();
       await settle();
       for (final serving in [false, true]) {
@@ -272,6 +284,7 @@ void main() {
       expect((await read('/dashboard/workforce'))['outstanding'], '0.00');
       await checkClaims('8200.00', '20000.00', '28200.00');
       await profit();
+      await checkHistory(api);
       await tap(find.byIcon(Icons.logout));
       await login('qa_supervisor', supervisor);
       expect(find.text('New Event'), findsNothing);
@@ -282,4 +295,83 @@ void main() {
     },
     timeout: const Timeout(Duration(minutes: 4)),
   );
+}
+
+// Add historical controls only after the clean-balance assertions. Each
+// comparison is checked against the dated fixture, including overlapping weeks.
+Future<void> checkHistory(ApiClient api) async {
+  final today = indiaToday();
+  final first = DateTime.utc(today.year, today.month);
+  final previousMonth = DateTime.utc(today.year, today.month - 1);
+  final previousYear = DateTime.utc(today.year - 1, today.month);
+  final monday = today.subtract(Duration(days: today.weekday - 1));
+  final week = monday.subtract(const Duration(days: 7));
+  final controls = [
+    (today, 80000, 37200),
+    (week, 300, 0),
+    (previousMonth, 1200, 100),
+    (previousYear, 1700, 0),
+  ];
+  for (final row in controls.skip(1)) {
+    final historical = await EventService(api).createEvent(
+      title: 'Historical QA',
+      eventDate: dayKey(row.$1),
+      venue: 'QA',
+      guestCount: 20,
+    );
+    await IncomeService(api).createIncome(
+      eventId: historical.id,
+      description: 'Fixture',
+      amount: row.$2.toString(),
+    );
+    if (row.$3 > 0) {
+      await api.post<Json>(
+        '/owners/expenses',
+        data: {
+          'event_id': historical.id,
+          'description': 'Carry forward',
+          'amount': '100',
+          'payer': 'dad',
+          'expense_date': dayKey(previousMonth),
+          'payment_method': 'cash',
+          'request_id': const Uuid().v4(),
+        },
+      );
+    }
+  }
+  final prior = await OwnerStatement.fetch(api, {
+    'from': dayKey(previousMonth),
+    'to': dayKey(first.subtract(const Duration(days: 1))),
+  });
+  final now = await OwnerStatement.fetch(api, {
+    'from': dayKey(first),
+    'to': dayKey(today),
+  });
+  expect(prior.summary['closing'], '100.00');
+  expect(now.summary['opening'], prior.summary['closing']);
+  expect(now.summary['closing'], '28300.00');
+  for (final option in {
+    'wow': week,
+    'mom': previousMonth,
+    'yoy': previousYear,
+  }.entries) {
+    final report = (await api.get<Json>(
+      '/dashboard/analytics',
+      queryParameters: {'compare': option.key},
+    )).data;
+    expect(report['previous']['from'], dayKey(option.value));
+    for (final side in ['previous', 'current']) {
+      final period = report[side] as Json;
+      final start = DateTime.parse('${period['from']}T00:00:00Z');
+      final end = DateTime.parse('${period['to']}T00:00:00Z');
+      final rows = controls.where(
+        (r) => !r.$1.isBefore(start) && !r.$1.isAfter(end),
+      );
+      final income = rows.fold<int>(0, (v, r) => v + r.$2);
+      final cost = rows.fold<int>(0, (v, r) => v + r.$3);
+      expect(period['income'], '$income.00');
+      expect(period['expenses'], '$cost.00');
+      expect(period['profit'], '${income - cost}.00');
+    }
+  }
 }

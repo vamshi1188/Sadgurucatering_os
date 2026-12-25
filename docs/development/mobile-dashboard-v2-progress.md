@@ -36,3 +36,16 @@ Branch `feature/mobile-dashboard-v2` starts from the fetched main `d618bdf`. No 
 - Local `go test -count=1 ./...` and `go test -race -count=1 ./...` both passed on isolated PostgreSQL with 170 top-level tests and 367 results including subtests, zero skips. Formatting, vet, API and migration builds passed. The 43 focused lifecycle/contract tests passed.
 - The physical Samsung Android 17 run passed in 65 seconds. All four shortcuts, mobile expense entry, serving setup, confirmation, ₹3,200 payment, owner statement and ₹5,000 reimbursement, Telugu rendering and PDF, calendar navigation, ranking queries, supervisor access and logout ran over USB. Regular assignment and final payments used the app's own Dart services. The event reconciled ₹37,200 cost and ₹42,800 profit. Me ₹8,200 and Dad ₹15,000 after reimbursement became ₹8,200 and ₹20,000 after Dad paid regular wages. The remaining ₹4,000 serving payment used business funds. No external payments or sharing occurred.
 - Next extend physical checks to controlled historical periods and calendar filtering. Rebuild the normal QA APK after the test APK, then complete release documentation, branch checks and CI verification.
+
+## Extended Android verification checkpoint
+
+- Extended Samsung physical-device integration test passed in 73 seconds.
+- Android debug APK built and installed successfully.
+- Dart integration test analysis passed.
+- Flutter analysis passed without issues.
+- Dart formatting and Git whitespace checks passed.
+- Isolated PostgreSQL container and backend health verified.
+- USB reverse connection remains functional.
+- Production application and business database remain untouched.
+- Remaining work: normal QA APK installation, financial retry safety,
+  production security review, final regression and release preparation.
