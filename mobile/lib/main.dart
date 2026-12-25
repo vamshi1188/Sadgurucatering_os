@@ -34,14 +34,7 @@ Future<void> main() async {
     apiBaseUrl: _apiBaseUrl,
   );
 
-  final apiClient = await ApiClient.create(
-    baseUrl: config.apiBaseUrl,
-  );
+  final apiClient = await ApiClient.create(baseUrl: config.apiBaseUrl);
 
-  runApp(
-    SadguruApp(
-      config: config,
-      apiClient: apiClient,
-    ),
-  );
+  runApp(SadguruApp(config: config, apiClient: apiClient));
 }

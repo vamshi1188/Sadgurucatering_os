@@ -232,11 +232,13 @@ void main() {
         expect(calls.any((o) => o.path.startsWith('/owners/')), owner);
         if (owner) {
           await tester.scrollUntilVisible(
-            find.textContaining('Paid by · Me').first,
+            find.textContaining('Paid by · Me · 2025-11-11'),
             200,
           );
           await tester.pumpAndSettle();
           expect(find.textContaining('Paid by · Me'), findsWidgets);
+          await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Dad'));
+          await tester.pumpAndSettle();
           await tester.tap(find.widgetWithText(ChoiceChip, 'Dad'));
           await tester.pumpAndSettle();
           expect(find.text('No expense records'), findsOneWidget);

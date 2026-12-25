@@ -20,17 +20,11 @@ void main() {
 
     expect(theme.scaffoldBackgroundColor, AppColors.background);
 
-    expect(
-      theme.cardTheme.shape,
-      isA<RoundedRectangleBorder>(),
-    );
+    expect(theme.cardTheme.shape, isA<RoundedRectangleBorder>());
 
     final cardShape = theme.cardTheme.shape! as RoundedRectangleBorder;
 
-    expect(
-      cardShape.borderRadius,
-      BorderRadius.circular(AppRadii.medium),
-    );
+    expect(cardShape.borderRadius, BorderRadius.circular(AppRadii.medium));
 
     expect(
       theme.elevatedButtonTheme.style?.minimumSize?.resolve({}),

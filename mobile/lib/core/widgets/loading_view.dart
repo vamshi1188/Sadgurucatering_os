@@ -4,10 +4,7 @@ import '../design/app_dimensions.dart';
 import '../design/app_spacing.dart';
 
 class LoadingView extends StatelessWidget {
-  const LoadingView({
-    super.key,
-    this.message,
-  });
+  const LoadingView({super.key, this.message});
 
   final String? message;
 
@@ -26,10 +23,7 @@ class LoadingView extends StatelessWidget {
             ),
             if (message != null) ...[
               const SizedBox(height: AppSpacing.medium),
-              Text(
-                message!,
-                textAlign: TextAlign.center,
-              ),
+              Text(message!, textAlign: TextAlign.center),
             ],
           ],
         ),

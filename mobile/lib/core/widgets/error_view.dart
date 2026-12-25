@@ -23,21 +23,12 @@ class ErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.error_outline,
-              size: AppDimensions.iconLarge,
-            ),
+            const Icon(Icons.error_outline, size: AppDimensions.iconLarge),
             const SizedBox(height: AppSpacing.medium),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-            ),
+            Text(message, textAlign: TextAlign.center),
             if (onRetry != null) ...[
               const SizedBox(height: AppSpacing.medium),
-              OutlinedButton(
-                onPressed: onRetry,
-                child: Text(retryLabel),
-              ),
+              OutlinedButton(onPressed: onRetry, child: Text(retryLabel)),
             ],
           ],
         ),

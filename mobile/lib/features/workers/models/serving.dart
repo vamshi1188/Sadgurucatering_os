@@ -64,12 +64,14 @@ void validateServingReport(Json report) {
     'paid_in_period',
     if (report['average'] != null) 'average',
   ]) {
-    if (!money.hasMatch(report[name]))
+    if (report[name] is! String || !money.hasMatch(report[name])) {
       throw const FormatException('Invalid wage amount');
+    }
   }
   for (final name in ['events', 'assignments', 'unconfirmed']) {
-    if (report[name] is! int || report[name] < 0)
+    if (report[name] is! int || report[name] < 0) {
       throw const FormatException('Invalid serving count');
+    }
   }
   if (report['events'] > 0 &&
       !['day', 'month', 'year'].contains(report['interval'])) {

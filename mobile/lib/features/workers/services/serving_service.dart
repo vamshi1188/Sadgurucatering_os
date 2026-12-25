@@ -95,8 +95,9 @@ class ServingService {
             }
           } else {
             final payment = WorkPayment.fromJson(row);
-            if (!payment.payment.serving)
+            if (!payment.payment.serving) {
               throw const FormatException('Invalid group payment');
+            }
           }
         }
         return data;

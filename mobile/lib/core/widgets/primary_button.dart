@@ -32,20 +32,18 @@ class PrimaryButton extends StatelessWidget {
           ? const SizedBox(
               width: AppDimensions.iconSmall,
               height: AppDimensions.iconSmall,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-              ),
+              child: CircularProgressIndicator(strokeWidth: 2),
             )
           : icon == null
-              ? Text(label)
-              : Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(icon, size: AppDimensions.iconSmall),
-                    const SizedBox(width: AppSpacing.small),
-                    Text(label),
-                  ],
-                ),
+          ? Text(label)
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: AppDimensions.iconSmall),
+                const SizedBox(width: AppSpacing.small),
+                Text(label),
+              ],
+            ),
     );
   }
 }

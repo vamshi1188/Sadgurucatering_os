@@ -124,11 +124,7 @@ void main() {
   testWidgets('AppCard displays its child', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
-        home: Scaffold(
-          body: AppCard(
-            child: Text('Card content'),
-          ),
-        ),
+        home: Scaffold(body: AppCard(child: Text('Card content'))),
       ),
     );
 
@@ -142,10 +138,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: AppTextField(
-            controller: controller,
-            label: 'Password',
-          ),
+          body: AppTextField(controller: controller, label: 'Password'),
         ),
       ),
     );
@@ -166,10 +159,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: AppTextField(
-            controller: controller,
-            hint: 'Enter password',
-          ),
+          body: AppTextField(controller: controller, hint: 'Enter password'),
         ),
       ),
     );

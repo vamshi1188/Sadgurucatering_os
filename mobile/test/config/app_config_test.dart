@@ -23,9 +23,6 @@ void main() {
 
     expect(config.isDevelopment, isFalse);
     expect(config.isProduction, isTrue);
-    expect(
-      config.apiBaseUrl,
-      'http://13.60.199.18:3000/api/v1',
-    );
+    expect(config.apiBaseUrl, 'http://13.60.199.18:3000/api/v1');
   });
 }
