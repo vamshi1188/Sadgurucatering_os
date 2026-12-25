@@ -9,15 +9,16 @@ Use the single row in `schema_migrations` for version and dirty state. `schema_m
 | Starting state | Action |
 | --- | --- |
 | New empty database | Apply every migration from the release image and bootstrap the owner in private configuration. |
-| Clean 8 | Review manual labour expenses for possible duplicate historical costs before enabling wage recognition. Rehearse 9, 10 and 11 in order. |
-| Clean 9 | Rehearse 10 and 11. |
-| Clean 10 | Rehearse 11 and verify no personal payments were accepted during an interrupted rollout. |
-| Clean 11 | Verify the release matches the schema. Running up again is safe. |
+| Clean 8 | Review manual labour expenses for possible duplicate historical costs before enabling wage recognition. Rehearse 9, 10, 11 and 12 in order. |
+| Clean 9 | Rehearse 10, 11 and 12. |
+| Clean 10 | Rehearse 11 and 12 and verify no personal payments were accepted during an interrupted rollout. |
+| Clean 11 | Rehearse migration 12. |
+| Clean 12 | Verify the release matches the schema. Running up again is safe. |
 | Dirty, missing cursor on populated database, earlier than 8 or newer than this release | Stop. Investigate the actual schema and migration history on a restored copy. Never force a version. |
 
-Migration 9 adds addresses, soft removal, current assignments and the wage-aware expense view. Migration 10 introduces two payer codes, serving groups, group history and payments. Regular and serving synthetic expense IDs use separate negative ranges. Migration 11 adds expense attribution, personal claims, allocations, reversals and idempotency records. Existing expenses and payments retain their unknown payers.
+Migration 9 adds addresses, soft removal, current assignments and the wage-aware expense view. Migration 10 introduces two payer codes, serving groups, group history and payments. Regular and serving synthetic expense IDs use separate negative ranges. Migration 11 adds expense attribution, personal claims, allocations, reversals and idempotency records. Existing expenses and payments retain their unknown payers. Migration 12 adds durable income request identities, including tombstones for deleted income, without rewriting existing income.
 
-Keep writes paused across both new migrations. The trigger for personal payment claims arrives in 11. If upgrading a database that has already used 10, reconcile any non-null payment payers against claims before opening access. Historical manual labour expenses are never automatically removed. Investigate duplicates with the owner.
+Keep writes paused across all new migrations. The trigger for personal payment claims arrives in 11. If upgrading a database that has already used 10, reconcile any non-null payment payers against claims before opening access. Historical manual labour expenses are never automatically removed. Investigate duplicates with the owner.
 
 ## Local verification
 
@@ -58,7 +59,7 @@ Use Bash, Docker, Go, Flutter and an Android SDK. Run in a clean checkout from t
 docker compose config --quiet
 ~~~
 
-With the database URLs unset the Go integration tests skip. `TestWorkforceUpgrade` exercises the 8 → 9 → 11 path with historical transactions, both rollback guards and a clean round trip without new data. `TestDashboardAccountingJourney` uses authenticated HTTP against a freshly migrated schema. The owner and wage tests cover concurrent allocations, duplicate payments, conflicting retries and dated balances. The test databases require empty public schemas. Do not point these variables at application databases.
+With the database URLs unset the Go integration tests skip. `TestWorkforceUpgrade` exercises the 8 → 9 → 11 → 12 path with historical transactions, both rollback guards and a clean round trip without new data. `TestDashboardAccountingJourney` uses authenticated HTTP against a freshly migrated schema. The owner and wage tests cover concurrent allocations, duplicate payments, conflicting retries and dated balances. The test databases require empty public schemas. Do not point these variables at application databases.
 
 ## Back up and rehearse restoration
 
@@ -83,7 +84,7 @@ schema_state() {
 before=$(schema_state)
 printf 'Current schema %s\n' "$before"
 case "$before" in
-  '8|f'|'9|f'|'10|f'|'11|f') ;;
+  '8|f'|'9|f'|'10|f'|'11|f'|'12|f') ;;
   *) exit 1 ;;
 esac
 previous=$(git rev-parse HEAD)
@@ -129,7 +130,7 @@ test "$(git rev-parse HEAD)" = "$release"
 docker compose config --quiet
 docker compose build backend
 docker compose up -d --no-deps --wait backend
-test "$(schema_state)" = '11|f'
+test "$(schema_state)" = '12|f'
 docker compose ps backend
 curl -fsS http://127.0.0.1:8080/api/v1/health
 docker compose exec -T frontend nginx -s reload
@@ -196,10 +197,19 @@ flutter test -d "$serial" integration_test/dashboard_journey_test.dart \
 - Simulate lost responses in staging. Check recovery after restart with the same user, backend and UUID, no automatic POST and only one recorded payment. Never send real money.
 - Remove the QA tunnel when testing is over with `adb -s "$serial" reverse --remove "tcp:$port"`.
 
-The debug output is `mobile/build/app/outputs/flutter-apk/app-debug.apk`. The current release configuration signs with debug credentials and the default endpoint uses HTTP. Require approved signing credentials outside Git and a verified production HTTPS endpoint with production cleartext disabled before distribution.
+The debug output is `mobile/build/app/outputs/flutter-apk/app-debug.apk`. Release builds now require private signing configuration and production mode with an explicit HTTPS API URL; the main Android manifest disables cleartext. Only the separate QA debug variant allows local development HTTP. No domain or certificate is provisioned by this code.
+
+### Production security prerequisites
+
+- Confirm the deployed HTTPS hostname, public certificate chain and renewal, and that `/api/v1/health` returns `data.status=ok` through that hostname without redirects. Never use certificate-verification bypasses.
+- Restrict direct access to PostgreSQL (5432), backend (8080), and development proxy (3000). Verify effective EC2 security groups, Docker published ports, host firewall, and proxy routing; keep any required internal ports private. Default Compose credentials and bindings are for development, not production. Do not replace a live password without a coordinated credential rotation and backup.
+- Inspect the certificate of the existing installed production APK before deciding how to sign the next release. A different certificate cannot update the existing package normally. Do not uninstall, clear data, or overwrite recovery storage to work around signature errors. If a trusted signing-key migration is needed, plan it separately.
+- Store approved release credentials outside Git in the ignored `mobile/android/key.properties` file, with permissions 0600, referencing a protected keystore by absolute path. Set `storeFile`, `storePassword`, `keyAlias`, and `keyPassword` privately. Never paste these values into chat or commands that record passwords in history. Back up the approved key securely.
+- Build with `flutter build apk --release --dart-define=APP_ENV=production --dart-define=API_BASE_URL=https://<approved-host>/api/v1` after replacing the placeholder. Choose a build number higher than the installed version; inspect actual APK version first. Verify the APK signature with `apksigner verify --verbose --print-certs`, compare the certificate digest to the approved update certificate, and test in an isolated release environment before distribution.
+- Test all unresolved financial record recovery flows after the final build; use an isolated API and disposable data. A normal QA build does not prove production signing or TLS readiness.
 
 ## Failure and rollback
 
 Stop writes on a migration or reconciliation failure. Save the schema state, image and commit identifiers and a protected incident backup. Never force a dirty cursor, remove volumes, erase intent storage or restore over newer payments. A failed down migration may mark the cursor dirty even when data loss was prevented.
 
-Version 11 refuses a downgrade after attribution or claims exist. Version 10 refuses to discard serving groups or payment funding and audit history. Version 9 protects addresses and soft removals. The previous API image may lack newer migration sources, and older clients cannot record the new payer information. Keep the database at its highest clean version. Prefer a reviewed forward fix. Only revert application code after verifying compatibility and migration startup on the restored copy. If database recovery is unavoidable, restore separately, reconcile every write after the backup and obtain operator approval before switching traffic.
+Version 12 refuses a downgrade when income retry history exists. Version 11 refuses a downgrade after attribution or claims exist. Version 10 refuses to discard serving groups or payment funding and audit history. Version 9 protects addresses and soft removals. The previous API image may lack newer migration sources, and older clients cannot record the new payer information. Keep the database at its highest clean version. Prefer a reviewed forward fix. Only revert application code after verifying compatibility and migration startup on the restored copy. If database recovery is unavoidable, restore separately, reconcile every write after the backup and obtain operator approval before switching traffic.

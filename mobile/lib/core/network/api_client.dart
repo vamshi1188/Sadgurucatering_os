@@ -17,6 +17,7 @@ class ApiClient {
            Dio(
              BaseOptions(
                baseUrl: baseUrl,
+               followRedirects: false,
                connectTimeout: connectTimeout,
                receiveTimeout: receiveTimeout,
                headers: const {

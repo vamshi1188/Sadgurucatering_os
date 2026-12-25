@@ -25,6 +25,10 @@ void main() {
             '{"data":{"status":"ok"},"meta":{"request_id":"req_123"}}',
           );
 
+        case '/redirect':
+          request.response.statusCode = HttpStatus.found;
+          request.response.headers.set(HttpHeaders.locationHeader, '/success');
+
         case '/created':
           request.response.headers.contentType = ContentType.json;
           request.response.statusCode = HttpStatus.created;
@@ -140,6 +144,16 @@ void main() {
 
     expect(response.data['status'], 'ok');
     expect(response.requestId, 'req_123');
+  });
+
+  test('does not follow automatic redirects', () async {
+    final client = ApiClient(baseUrl: baseUrl);
+    await expectLater(
+      client.get<dynamic>('/redirect'),
+      throwsA(
+        isA<ApiException>().having((e) => e.statusCode, 'statusCode', 302),
+      ),
+    );
   });
 
   test('POST parses created response', () async {
