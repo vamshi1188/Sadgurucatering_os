@@ -15,6 +15,7 @@ import 'package:sadguru_catering/features/workers/screens/event_workers_screen.d
 import 'package:sadguru_catering/features/workers/screens/workforce_screen.dart';
 import 'package:sadguru_catering/features/workers/services/worker_service.dart';
 import 'package:sadguru_catering/features/workers/services/workforce_service.dart';
+import 'package:sadguru_catering/features/workers/widgets/serving_reports.dart';
 import 'package:sadguru_catering/localization/app_localizations.dart';
 
 import '../../support/dashboard_fixture.dart';
@@ -111,6 +112,34 @@ class _Backend {
     }
     if (r.path == '/dashboard/workforce') {
       return dashboardFixture(r, includeEvent: true);
+    }
+    if (r.path == '/serving/payments') {
+      return {
+        'period': 'custom',
+        'from': '2026-12-01',
+        'to': '2026-12-31',
+        'items': [
+          {
+            'group_id': 10,
+            'event_id': 12,
+            'event_title': 'Test wedding',
+            'id': 30,
+            'payment_date': '2026-12-18',
+            'payment_method': 'upi',
+            'payment_reference': 'Receipt 101',
+            'request_id': 'ef83b81d-f60a-4429-8bd9-3bfc89a19af3',
+            'amount': '3200.00',
+            'recorded_by': 1,
+            'created_at': fixtures.testTimestamp,
+          },
+        ],
+        'pagination': {
+          'page': 1,
+          'page_size': 20,
+          'total': 1,
+          'total_pages': 1,
+        },
+      };
     }
     if (r.path == '/serving/report') {
       return {
@@ -335,6 +364,64 @@ void main() {
       await tap(tester, find.text('Staff count').last);
       expect(api.requests.last.queryParameters['sort'], 'headcount');
       expect(find.textContaining('Rank 1'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'all serving event rankings, payment history and workspace use the selected dates and event',
+    (tester) async {
+      final api = _Backend();
+      final opened = <int>[];
+      await render(
+        tester,
+        ServingReports(
+          service: api.workers.serving,
+          range: (
+            period: WorkPeriod.custom,
+            from: '2026-12-01',
+            to: '2026-12-31',
+          ),
+          openEvent: (id) async => opened.add(id),
+        ),
+      );
+      final l = lookupAppLocalizations(const Locale('en'));
+      await tap(tester, find.text(l.servingTrend));
+      expect(find.text('2026-12-01'), findsOneWidget);
+      await tap(tester, find.text(l.servingTrend));
+      for (final entry in {
+        'headcount': l.servingCount,
+        'wages': l.servingExpense,
+        'outstanding': l.servingOutstanding,
+        'rate': l.servingRate,
+      }.entries) {
+        await tap(tester, find.byType(DropdownButtonFormField<String>));
+        await tap(tester, find.text(entry.value).last);
+        expect(api.requests.last.path, '/serving/report');
+        expect(api.requests.last.queryParameters, {
+          'period': 'custom',
+          'from': '2026-12-01',
+          'to': '2026-12-31',
+          'page': 1,
+          'sort': entry.key,
+        });
+        expect(find.text(l.workRank(1, 'Test wedding')), findsOneWidget);
+      }
+      await tap(tester, find.text(l.workRank(1, 'Test wedding')));
+      expect(opened, [12]);
+      await tap(tester, find.text(l.workPaymentHistory));
+      expect(api.requests.last.path, '/serving/payments');
+      expect(api.requests.last.queryParameters, {
+        'period': 'custom',
+        'from': '2026-12-01',
+        'to': '2026-12-31',
+        'page': 1,
+      });
+      expect(find.text('₹3,200.00'), findsOneWidget);
+      expect(find.text('Receipt 101'), findsOneWidget);
+      expect(find.text(l.paymentPayer), findsNothing);
+      await tap(tester, find.text('Test wedding'));
+      expect(opened, [12, 12]);
+      expect(tester.takeException(), isNull);
     },
   );
 }

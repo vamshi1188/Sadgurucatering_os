@@ -104,7 +104,7 @@ class _OwnerScreenState extends State<OwnerScreen> {
   Future<void> _export(bool pdf) async {
     final l = AppLocalizations.of(context)!;
     final seq = _sequence;
-    final query = Json.of(_query)..remove('mode');
+    final query = Json.of(_query);
     setState(() => _exporting = true);
     try {
       final data = await OwnerStatement.fetch(
@@ -114,7 +114,7 @@ class _OwnerScreenState extends State<OwnerScreen> {
       );
       if (!mounted || seq != _sequence) return;
       await shareStatement(
-        statementTable(l, data, ownerName(l, _payer), _range(l)),
+        statementTable(l, data, ownerName(l, _payer), _range(l), mode: _mode),
         pdf,
       );
     } catch (_) {
@@ -147,12 +147,7 @@ class _OwnerScreenState extends State<OwnerScreen> {
     final l = AppLocalizations.of(context)!;
     final data = _data;
     final ready = data != null && _error == null && !_loading;
-    final modes = {
-      '': l.ownerActivity,
-      'events': l.eventFinancialBreakdown,
-      'history': l.ownerHistory,
-      'pending': l.ownerPending,
-    };
+    final modes = statementModes(l);
     return Scaffold(
       appBar: AppBar(
         title: Text(l.ownerSettlements),

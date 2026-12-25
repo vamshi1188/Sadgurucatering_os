@@ -136,6 +136,75 @@ void main() {
       throwsStateError,
     );
   });
+
+  test(
+    'export preserves pending, history and event breakdown filters',
+    () async {
+      final l = await AppLocalizations.delegate.load(const Locale('en'));
+      final source = OwnerStatement.parse(statement());
+      final pending = OwnerStatement(source.summary, [
+        OwnerEntry({...claim(1, '10000.00'), 'remaining': '5000.00'}),
+      ], 1);
+      final pendingTable = statementTable(
+        l,
+        pending,
+        'Me',
+        'Last month',
+        mode: 'pending',
+      );
+      expect(pendingTable.first, contains(l.ownerPending));
+      expect(pendingTable.first, contains(l.ownerCarry));
+      expect(
+        pendingTable.last[pendingTable[6].indexOf(l.ownerBalance)],
+        '5000.00',
+      );
+      final history = OwnerStatement(source.summary, [
+        OwnerEntry({
+          ...claim(1, '0.00'),
+          'kind': 'payment',
+          'settlement_id': 7,
+          'received': '5000.00',
+        }),
+      ], 1);
+      final historyTable = statementTable(
+        l,
+        history,
+        'Me',
+        'Last month',
+        mode: 'history',
+      );
+      expect(historyTable.first, contains(l.ownerHistory));
+      expect(
+        historyTable.last[historyTable[6].indexOf(l.ownerReceived)],
+        '5000.00',
+      );
+      final events = OwnerStatement(source.summary, [
+        OwnerEntry({
+          'event_id': 1,
+          'title': 'Wedding',
+          'event_date': '2025-11-11',
+          'spent': '10000.00',
+          'received': '5000.00',
+          'net': '5000.00',
+        }),
+      ], 1);
+      final eventsTable = statementTable(
+        l,
+        events,
+        'Me',
+        'Last month',
+        mode: 'events',
+      );
+      expect(eventsTable.first, contains(l.eventFinancialBreakdown));
+      expect(eventsTable.last, [
+        '#1 Wedding',
+        '2025-11-11',
+        '10000.00',
+        '5000.00',
+        '5000.00',
+      ]);
+    },
+  );
   testWidgets(
     'Me opens bulk reimbursement, verifies a partial allocation then refreshes',
     (tester) async {

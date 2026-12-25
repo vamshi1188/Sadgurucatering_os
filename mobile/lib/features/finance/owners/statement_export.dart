@@ -14,25 +14,62 @@ Map<String, String> summaryLabels(AppLocalizations l) => {
   'current': l.ownerCurrent,
 };
 
+Map<String, String> statementModes(AppLocalizations l) => {
+  '': l.ownerActivity,
+  'events': l.eventFinancialBreakdown,
+  'history': l.ownerHistory,
+  'pending': l.ownerPending,
+};
+
 List<List<String>> statementTable(
   AppLocalizations l,
   OwnerStatement data,
   String payer,
-  String range,
-) {
+  String range, {
+  String mode = '',
+}) {
   if (data.more) throw StateError('Incomplete statement');
-  return [
-    [l.ownerSettlements, payer, range, 'INR'],
+  final title = statementModes(l)[mode];
+  if (title == null) throw ArgumentError.value(mode);
+  // Both the CSV and native PDF renderer use the same five period totals.
+  // The selected view determines the detail columns and rows beneath them.
+  final header = [
+    [
+      l.ownerSettlements,
+      payer,
+      range,
+      'INR',
+      title,
+      if (mode == 'pending') l.ownerCarry,
+    ],
     for (final e in summaryLabels(l).entries)
       [e.value, data.summary[e.key] as String],
+  ];
+  if (mode == 'events') {
+    return [
+      ...header,
+      [l.events, l.eventDate, l.ownerSpent, l.ownerReceived, l.dashDifference],
+      for (final r in data.rows)
+        [
+          '#${r.raw["event_id"]} ${r.title}',
+          r.raw['event_date'] as String,
+          r.raw['spent'] as String,
+          r.raw['received'] as String,
+          r.raw['net'] as String,
+        ],
+    ];
+  }
+  return [
+    ...header,
     [
       l.ownerActivity,
-      l.workDate,
+      '${l.ownerDate} / ${l.workDate}',
       l.paymentPayer,
       l.events,
       l.description,
       l.ownerSpent,
       l.ownerReceived,
+      if (mode == 'pending') l.ownerBalance,
       l.ownerClaim,
       l.ownerPaid,
       l.workMethod,
@@ -50,6 +87,7 @@ List<List<String>> statementTable(
         r.source(l),
         r.raw['spent'] as String,
         r.raw['received'] as String,
+        if (mode == 'pending') r.remaining,
         '${r.id}',
         '${r.settlementId ?? ""}',
         paymentLabels(l)[r.raw['payment_method']] ?? '',
