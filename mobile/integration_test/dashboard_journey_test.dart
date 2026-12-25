@@ -132,7 +132,29 @@ void main() {
         await enter(0, description);
         await enter(1, amount);
         if (payer != null) await label(payer);
+        final recovery = api.financeRecovery;
+        debugPrint(
+          'QA_FINANCE before $action: '
+          'ready=${recovery?.ready} '
+          'busy=${recovery?.busy} '
+          'failed=${recovery?.failed} '
+          'pending=${recovery?.pending != null} '
+          'active=${recovery?.active}',
+        );
         await label('Save');
+        debugPrint(
+          'QA_FINANCE after $action: '
+          'ready=${recovery?.ready} '
+          'busy=${recovery?.busy} '
+          'failed=${recovery?.failed} '
+          'pending=${recovery?.pending != null} '
+          'active=${recovery?.active}',
+        );
+        expect(
+          find.byType(NavigationBar),
+          findsOneWidget,
+          reason: '$action should return to the dashboard',
+        );
       }
 
       await entry('Add Income', 'Event income', '80000');

@@ -57,7 +57,21 @@ class _DashboardResponseAdapter implements HttpClientAdapter {
 
     final String responseBody;
 
-    if (options.path.startsWith('/dashboard/') &&
+    if (options.path == '/auth/login') {
+      responseBody = jsonEncode({
+        'data': {
+          'token': 'test-owner-token',
+          'user': {
+            'id': 1,
+            'username': 'admin',
+            'role': 'owner',
+            'must_change_password': false,
+          },
+        },
+      });
+    } else if (options.path == '/auth/logout') {
+      responseBody = '{"data":{}}';
+    } else if (options.path.startsWith('/dashboard/') &&
         options.path != '/dashboard/summary') {
       responseBody = jsonEncode({
         'data': dashboardFixture(options, includeEvent: includeTestEvent),

@@ -38,7 +38,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       currentPassword: _currentPassword.text,
       newPassword: _newPassword.text,
     );
-    if (success && mounted) {
+    // The home authentication gate handles the authenticated transition.
+    if (success && mounted && ModalRoute.of(context)?.settings.name != '/') {
       Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
     }
   }
