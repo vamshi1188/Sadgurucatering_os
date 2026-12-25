@@ -33,8 +33,23 @@ jobs:
       - name: Check formatting
         run: test -z "$(gofmt -l .)"
 
-      - name: Run tests
-        run: go test ./...
+      - name: Run tests with PostgreSQL and race detection
+        run: |
+          set -euo pipefail
+          export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$POSTGRES_PASSWORD"
+          db=$(docker run --rm -d -e POSTGRES_PASSWORD -p 127.0.0.1::5432 postgres:17-alpine)
+          trap 'docker stop "$db" >/dev/null' EXIT
+          for i in {1..45}; do
+            if docker exec "$db" pg_isready -q -h 127.0.0.1 -U postgres; then break; fi
+            sleep 1
+          done
+          docker exec "$db" createdb -U postgres sadguru_workers_test
+          docker exec "$db" createdb -U postgres sadguru_workers_api_test
+          host=$(docker port "$db" 5432/tcp)
+          export WORKERS_TEST_DATABASE_URL="postgres://postgres:$POSTGRES_PASSWORD@$host/sadguru_workers_test?sslmode=disable"
+          export WORKERS_API_TEST_DATABASE_URL="postgres://postgres:$POSTGRES_PASSWORD@$host/sadguru_workers_api_test?sslmode=disable"
+          go test -race -count=1 ./...
 
       - name: Run vet
         run: go vet ./...
@@ -44,6 +59,31 @@ jobs:
 
       - name: Build migration binary
         run: go build ./cmd/migrate
+
+  mobile:
+    name: Flutter and Android
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.47.5'
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter gen-l10n
+      - run: git diff --exit-code -- lib/localization
+      - run: dart format --output=none --set-exit-if-changed lib test
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build apk --debug --dart-define=APP_ENV=development --dart-define=API_BASE_URL=http://127.0.0.1:8080/api/v1
 
   frontend:
     name: Frontend
@@ -85,7 +125,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Validate Compose configuration
-        run: docker compose config
+        run: docker compose config --quiet
 
   integration:
     name: Local Integration
@@ -100,7 +140,18 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Validate Compose configuration
-        run: docker compose config
+        run: docker compose config --quiet
+
+      - name: Prepare disposable integration configuration
+        run: |
+          set -euo pipefail
+          db_password=$(docker compose config --format json | jq -er '.services.postgres.environment.POSTGRES_PASSWORD')
+          echo "::add-mask::$db_password"
+          bootstrap=$(openssl rand -hex 24)
+          echo "::add-mask::$bootstrap"
+          sed -e "s/CHANGE_ME/$db_password/" -e "s/admin123/$bootstrap/" \
+              -e 's|path = "migrations"|path = "/app/migrations"|' \
+              backend/config/config.example.toml > backend/config/config.toml
 
       - name: Build integration stack
         run: docker compose build
@@ -142,21 +193,22 @@ jobs:
           docker compose logs backend
           exit 1
 
-      - name: Run database migrations
-        run: docker compose exec -T backend /app/migrate up
-
-      - name: Verify migration state
+      - name: Verify repeatable migrations and schema state
         run: |
-          docker compose exec -T postgres \
-            psql -U sadguru -d sadguru \
-            -c "SELECT version, dirty FROM schema_migrations;" \
-            -c "SELECT id, schema_version, application_version FROM schema_metadata ORDER BY id;"
-
-          docker compose exec -T postgres \
-            psql -U sadguru -d sadguru \
-            -v ON_ERROR_STOP=1 \
-            -c "SELECT 1 FROM schema_migrations WHERE version = 2 AND dirty = false;" \
-            -c "SELECT 1 FROM schema_metadata WHERE schema_version = 2 AND application_version = '1.0.10';"
+          set -euo pipefail
+          db_password=$(docker compose config --format json | jq -er '.services.postgres.environment.POSTGRES_PASSWORD')
+          export DATABASE_URL="postgres://sadguru:$db_password@postgres:5432/sadguru?sslmode=disable"
+          docker compose exec -T -e DATABASE_URL backend /app/migrate up
+          latest=$(printf '%s\n' backend/migrations/*.up.sql | sed -E 's|^.*/([0-9]+)_.*$|\1|' | sort -n | tail -1)
+          [[ "$latest" =~ ^[0-9]+$ ]]
+          state=$(docker compose exec -T postgres psql -X -At -v ON_ERROR_STOP=1 -U sadguru -d sadguru \
+            -c 'SELECT version,dirty FROM schema_migrations')
+          echo "Expected version $((10#$latest)), found $state"
+          test "$state" = "$((10#$latest))|f"
+          # schema_metadata records historic application metadata, not the migration cursor.
+          metadata=$(docker compose exec -T postgres psql -X -At -v ON_ERROR_STOP=1 -U sadguru -d sadguru \
+            -c "SELECT count(*) FROM schema_metadata WHERE schema_version>0 AND application_version<>''")
+          test "$metadata" -gt 0
 
       - name: Verify backend health
         run: |
@@ -202,4 +254,4 @@ jobs:
 
       - name: Tear down integration stack
         if: always()
-        run: docker compose down -v
+        run: docker compose down
