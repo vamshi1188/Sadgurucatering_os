@@ -11,8 +11,10 @@ import 'package:sadguru_catering/features/expenses/services/expense_service.dart
 void main() {
   late HttpServer server;
   late ExpenseService service;
+  late int statementReads;
 
   setUp(() async {
+    statementReads = 0;
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     server.listen((request) async {
       if (request.uri.path == '/events/1/financials') {
@@ -36,6 +38,9 @@ void main() {
               },
             }),
           );
+      } else if (request.uri.path == '/owners/statement') {
+        statementReads++;
+        request.response.statusCode = HttpStatus.serviceUnavailable;
       } else if (request.uri.path == '/owners/expenses' &&
           request.method == 'POST') {
         final body = await utf8.decoder.bind(request).join();
@@ -103,6 +108,23 @@ void main() {
       service.deleteExpense(eventId: 1, expenseId: 20),
       completes,
     );
+  });
+
+  test('financial reads never depend on private statements', () async {
+    final owner = ExpenseService(
+      ApiClient(baseUrl: 'http://${server.address.host}:${server.port}'),
+      owner: true,
+    );
+    expect((await owner.getExpenses(1)).totalExpenses, '20000.00');
+    expect(statementReads, 0);
+    await expectLater(owner.getOwnerStatement(1), throwsA(isA<ApiException>()));
+    expect(statementReads, 1);
+    expect((await service.getExpenses(1)).expenses.single.id, 20);
+    await expectLater(
+      service.getOwnerStatement(1),
+      throwsA(isA<ApiException>()),
+    );
+    expect(statementReads, 1);
   });
 
   test('maps backend errors', () async {

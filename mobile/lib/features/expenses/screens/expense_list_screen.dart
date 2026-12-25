@@ -110,12 +110,13 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
     return AnimatedBuilder(
       animation: widget.controller,
       builder: (context, _) {
-        if (widget.controller.isLoading && widget.controller.expenses.isEmpty) {
+        final controller = widget.controller;
+        if (controller.isLoading && !controller.hasFinancials) {
           return LoadingView(message: l10n.loading);
         }
 
         final error = widget.controller.error;
-        if (error != null && widget.controller.expenses.isEmpty) {
+        if (error != null && !controller.hasFinancials) {
           return ErrorView(
             message: localizedAppErrorMessage(l10n, error),
             retryLabel: l10n.retry,
@@ -123,14 +124,30 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
           );
         }
 
-        final statement = widget.canEdit ? widget.controller.statement : null;
+        final statement =
+            widget.canEdit &&
+                controller.hasFinancials &&
+                !controller.isLoading &&
+                !controller.isMutating &&
+                error == null
+            ? controller.statement
+            : null;
+        final needsStatement = widget.canEdit && controller.hasOwnerStatement;
+        final canChangeExisting =
+            widget.canEdit &&
+            !controller.isLoading &&
+            !controller.isMutating &&
+            error == null &&
+            (!needsStatement || statement != null);
+        // A failed owner request is not evidence that an expense is unclassified.
+        final effectiveFilter = statement == null ? 'all' : _filter;
         final claims = <int, OwnerEntry>{
           for (final c in statement?.rows ?? <OwnerEntry>[])
             if (c.expenseId != null) c.expenseId!: c,
         };
         final expenses = widget.controller.expenses.where((e) {
           final claim = claims[e.id];
-          return switch (_filter) {
+          return switch (effectiveFilter) {
             'me' || 'dad' => claim?.payer == _filter,
             'pending' => claim != null && !claim.paid,
             'paid' => claim != null && claim.paid,
@@ -153,11 +170,17 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
                 label: l10n.totalExpenses,
                 amount: widget.controller.totalExpenses,
               ),
+              if (controller.isLoading) const LinearProgressIndicator(),
               if (error != null) ...[
                 const SizedBox(height: AppSpacing.small),
                 Text(
                   localizedAppErrorMessage(l10n, error),
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+                Text(l10n.workStale),
+                OutlinedButton(
+                  onPressed: controller.retry,
+                  child: Text(l10n.retry),
                 ),
               ],
               const SizedBox(height: AppSpacing.medium),
@@ -171,6 +194,37 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
                 ),
                 const SizedBox(height: AppSpacing.medium),
               ],
+              if (needsStatement && statement == null)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          l10n.ownerContributions,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        if (controller.isStatementLoading ||
+                            controller.isLoading)
+                          const LinearProgressIndicator()
+                        else ...[
+                          Text(l10n.ownerStatementUnavailable),
+                          if (controller.statementError case final failure?)
+                            Text(localizedAppErrorMessage(l10n, failure)),
+                          OutlinedButton(
+                            onPressed: controller.isMutating
+                                ? null
+                                : error != null
+                                ? controller.retry
+                                : controller.retryOwnerStatement,
+                            child: Text(l10n.retry),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
               if (statement != null) ...[
                 _Contributions(statement),
                 Wrap(
@@ -198,12 +252,12 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
                 ExpenseList(
                   expenses: expenses,
                   claims: claims,
-                  onClassify: statement != null && !widget.controller.isMutating
+                  onClassify: statement != null && canChangeExisting
                       ? _classify
                       : null,
                   createdAtLabel: l10n.createdAt,
                   deleteLabel: l10n.deleteExpense,
-                  onDelete: widget.canEdit ? _confirmDelete : null,
+                  onDelete: canChangeExisting ? _confirmDelete : null,
                 ),
             ],
           ),

@@ -1227,6 +1227,10 @@ class AppLocalizationsTe extends AppLocalizations {
   String get ownerContributions => 'వ్యక్తిగత ఖర్చులు';
 
   @override
+  String get ownerStatementUnavailable =>
+      'వ్యక్తిగత ఖర్చుల వివరాలు అందుబాటులో లేవు. ఈవెంట్ ఖర్చులను చూడవచ్చు. చెల్లించిన వ్యక్తిని గుర్తించే ముందు లేదా ఖర్చును తొలగించే ముందు మళ్లీ ప్రయత్నించండి.';
+
+  @override
   String get ownerCombined => 'ఇద్దరు యజమానులు';
 
   @override

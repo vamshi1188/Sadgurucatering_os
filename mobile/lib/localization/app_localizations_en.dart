@@ -1226,6 +1226,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ownerContributions => 'Personal contributions';
 
   @override
+  String get ownerStatementUnavailable =>
+      'Personal contributions are unavailable. Expense records remain visible. Retry before identifying payers or deleting expenses.';
+
+  @override
   String get ownerCombined => 'Both owners';
 
   @override

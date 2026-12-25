@@ -518,6 +518,7 @@
   "servingCategory": "Workforce category",
   "ownerSettlements": "Owner settlements",
   "ownerContributions": "Personal contributions",
+  "ownerStatementUnavailable": "Personal contributions are unavailable. Expense records remain visible. Retry before identifying payers or deleting expenses.",
   "ownerCombined": "Both owners",
   "ownerManual": "Manual expenses",
   "ownerFunded": "Personally funded wage payments",

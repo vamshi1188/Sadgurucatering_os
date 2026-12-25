@@ -1,4 +1,5 @@
 import '../../../core/network/api_client.dart';
+import '../../../core/network/api_exception.dart';
 import '../models/expense.dart';
 import '../../finance/owners/ledger.dart';
 import 'expense_service_contract.dart';
@@ -7,8 +8,9 @@ abstract interface class ExpenseClassification {
   Future<void> classify(int eventId, int expenseId, String payer);
 }
 
-class ExpenseService implements ExpenseServiceContract, ExpenseClassification {
+class ExpenseService implements ExpenseClassification, ExpenseOwnerStatements {
   const ExpenseService(this._apiClient, {this.owner = false});
+  @override
   final bool owner;
 
   @override
@@ -29,17 +31,21 @@ class ExpenseService implements ExpenseServiceContract, ExpenseClassification {
           ExpenseFinancials.fromJson(Map<String, dynamic>.from(data as Map)),
     );
 
-    if (!owner) return response.data;
-    final statement = await OwnerStatement.fetch(_apiClient, {
+    return response.data;
+  }
+
+  @override
+  Future<OwnerStatement> getOwnerStatement(int eventId) async {
+    if (!owner) {
+      throw const ApiException(
+        message: 'Owner permission required',
+        statusCode: 403,
+      );
+    }
+    return OwnerStatement.fetch(_apiClient, {
       'event_id': eventId,
       'mode': 'claims',
     }, complete: true);
-    return ExpenseFinancials(
-      eventId: eventId,
-      totalExpenses: response.data.totalExpenses,
-      expenses: response.data.expenses,
-      statement: statement,
-    );
   }
 
   @override

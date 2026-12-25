@@ -2395,6 +2395,12 @@ abstract class AppLocalizations {
   /// **'Personal contributions'**
   String get ownerContributions;
 
+  /// No description provided for @ownerStatementUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal contributions are unavailable. Expense records remain visible. Retry before identifying payers or deleting expenses.'**
+  String get ownerStatementUnavailable;
+
   /// No description provided for @ownerCombined.
   ///
   /// In en, this message translates to:
