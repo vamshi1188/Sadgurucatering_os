@@ -2,6 +2,7 @@ package finance
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
@@ -107,7 +108,11 @@ func (h *Handler) AddIncome(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		response.WriteError(w, appErrors.InvalidRequest(err.Error()))
+		if errors.Is(err, ErrInvalidAmount) || errors.Is(err, ErrInvalidInput) {
+			response.WriteError(w, appErrors.InvalidRequest(err.Error()))
+		} else {
+			response.WriteError(w, appErrors.InternalError("Unable to record entry"))
+		}
 		return
 	}
 
@@ -142,7 +147,11 @@ func (h *Handler) AddExpense(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		response.WriteError(w, appErrors.InvalidRequest(err.Error()))
+		if errors.Is(err, ErrInvalidAmount) || errors.Is(err, ErrInvalidInput) {
+			response.WriteError(w, appErrors.InvalidRequest(err.Error()))
+		} else {
+			response.WriteError(w, appErrors.InternalError("Unable to record entry"))
+		}
 		return
 	}
 
@@ -164,6 +173,10 @@ func (h *Handler) DeleteExpense(w http.ResponseWriter, r *http.Request) {
 	err := h.service.DeleteExpense(r.Context(), eventID, entryID)
 	if err == ErrEntryNotFound {
 		response.WriteError(w, appErrors.NotFoundError("Expense not found"))
+		return
+	}
+	if appErrors.IsReferenced(err) {
+		response.WriteError(w, appErrors.ConflictError("Expense has linked financial history"))
 		return
 	}
 	if err != nil {

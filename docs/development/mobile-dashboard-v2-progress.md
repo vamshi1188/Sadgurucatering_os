@@ -15,3 +15,10 @@ Branch `feature/mobile-dashboard-v2` starts from the fetched main `d618bdf`. No 
 2. Agreed module contracts. Migration 10 provides payer identities and serving groups, migration 11 records expense metadata and the owner ledger. Neither applied yet. Parallel work is in progress on these features and the Flutter dashboard.
 
 **Next action** Implement dashboard reads and authenticated router wiring, then exercise both migrations and the cross-module journey. Remaining verification includes all test suites, APK, Docker checks, documentation, push, PR and CI review.
+
+## Schema and service checkpoint
+
+- `d097a62` baseline, `cfa10a2` serving groups, dual cost sources and payment funding, `c5eb3ff` owner claims, history and allocation ledger. Both migrations applied on disposable PostgreSQL 17. `go run ./cmd/migrate up` and a direct schema query returned version 11, dirty false.
+- The isolated worker race suite and owner ledger tests passed. `go test -count=1 ./internal/app ./internal/finance/... ./internal/events ./internal/router` passed after correcting the regular wage ID assertion for migration 10's even IDs. React `npm run lint`, `npm test` (24 passed), `npm run build` passed without frontend changes.
+- A Samsung SM-S931B became authorized on ADB after initial inspection. The original package is installed. Use `.dashboardqa` and USB reverse forwarding to loopback for verification. No release key is configured.
+- Next verify the dashboard queries, API journey, schema upgrade, mobile, CI and delivery steps. The debug APK and physical verification are pending.

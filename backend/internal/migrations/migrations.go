@@ -3,6 +3,9 @@ package migrations
 import (
 	"fmt"
 	"net/url"
+	"os"
+	"strconv"
+	"strings"
 
 	"github.com/golang-migrate/migrate/v4"
 	_ "github.com/golang-migrate/migrate/v4/database/postgres"
@@ -72,4 +75,28 @@ func Down(databaseURL, migrationsPath string) error {
 	}
 
 	return nil
+}
+
+// Latest derives the expected schema from the migration source used for Up.
+func Latest(dir string) (int, error) {
+	files, err := os.ReadDir(dir)
+	if err != nil {
+		return 0, err
+	}
+	latest := 0
+	for _, file := range files {
+		if file.IsDir() || !strings.HasSuffix(file.Name(), ".up.sql") {
+			continue
+		}
+		prefix, _, _ := strings.Cut(file.Name(), "_")
+		version, err := strconv.Atoi(prefix)
+		if err != nil || version < 1 {
+			return 0, fmt.Errorf("invalid migration %s", file.Name())
+		}
+		latest = max(latest, version)
+	}
+	if latest == 0 {
+		return 0, fmt.Errorf("no migrations found in %s", dir)
+	}
+	return latest, nil
 }

@@ -176,6 +176,9 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 	if err := h.service.Delete(r.Context(), id); err == ErrNotFound {
 		response.WriteError(w, appErrors.NotFoundError("Event not found"))
 		return
+	} else if appErrors.IsReferenced(err) {
+		response.WriteError(w, appErrors.ConflictError("Event has linked financial history"))
+		return
 	} else if err != nil {
 		response.WriteError(w, appErrors.InternalError("Unable to delete event"))
 		return

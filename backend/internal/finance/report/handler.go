@@ -24,7 +24,7 @@ func (h *Handler) Summary(w http.ResponseWriter, r *http.Request) {
 
 	query := r.URL.Query()
 	for key, values := range query {
-		if key != "period" && key != "from" && key != "to" &&
+		if key != "basis" && key != "period" && key != "from" && key != "to" &&
 			key != "page" && key != "page_size" {
 			response.WriteError(w, appErrors.InvalidRequest("Invalid finance report parameters"))
 			return
@@ -47,7 +47,7 @@ func (h *Handler) Summary(w http.ResponseWriter, r *http.Request) {
 	}
 
 	result, err := h.service.Get(r.Context(), Filter{
-		Period:   query.Get("period"),
+		Period: query.Get("period"), Basis: query.Get("basis"),
 		From:     query.Get("from"),
 		To:       query.Get("to"),
 		Page:     page,

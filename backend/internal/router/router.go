@@ -169,6 +169,14 @@ func (r *Router) registerV1Routes() {
 	}
 
 	if r.auth != nil && r.dashboard != nil {
+		for path, action := range map[string]http.HandlerFunc{
+			"analytics": r.dashboard.Analytics,
+			"workforce": r.dashboard.Workforce,
+			"calendar":  r.dashboard.Calendar,
+			"upcoming":  r.dashboard.Upcoming,
+		} {
+			r.registerAPI(http.MethodGet, "/api/v1/dashboard/"+path, r.auth.Require(action))
+		}
 		r.registerAPI(http.MethodGet, "/api/v1/dashboard/summary", r.auth.Require(http.HandlerFunc(r.dashboard.Summary)))
 	}
 
@@ -339,4 +347,16 @@ func (r *Router) ServeHTTP(
 	}
 
 	http.NotFound(w, req)
+}
+
+// WithOwnerFinance isolates private statement reads and writes from the
+// supervisor-readable finance and dashboard routes.
+func WithOwnerFinance(next, private http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/api/v1/owners/") {
+			private.ServeHTTP(w, r)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }

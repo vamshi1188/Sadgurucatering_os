@@ -52,8 +52,9 @@ func openWorkersAPITestDB(t *testing.T) *sql.DB {
 		t.Fatal(err)
 	}
 
+	base := db
 	t.Cleanup(func() {
-		_ = db.Close()
+		_ = base.Close()
 	})
 
 	ctx, cancel := context.WithTimeout(
@@ -95,6 +96,21 @@ func openWorkersAPITestDB(t *testing.T) *sql.DB {
 		t.Fatal("API test database must be empty")
 	}
 
+	// Keep the public schema empty so authenticated suites can run repeatedly.
+	schema := fmt.Sprintf("api_test_%d", time.Now().UnixNano())
+	if _, err := db.ExecContext(ctx, "CREATE SCHEMA "+schema); err != nil {
+		t.Fatal(err)
+	}
+	q := parsed.Query()
+	q.Set("search_path", schema)
+	parsed.RawQuery = q.Encode()
+	databaseURL = parsed.String()
+	scoped, err := sql.Open("postgres", databaseURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = scoped.Close() })
+	db = scoped
 	migrationPath, err := filepath.Abs(
 		"../../migrations",
 	)
@@ -121,9 +137,13 @@ func openWorkersAPITestDB(t *testing.T) *sql.DB {
 		t.Fatal(err)
 	}
 
-	if version != 9 || dirty {
+	latest, err := migrations.Latest(migrationPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if version != latest || dirty {
 		t.Fatalf(
-			"expected clean migration 9, got %d dirty=%v",
+			"expected clean migration %d, got %d dirty=%v", latest,
 			version,
 			dirty,
 		)
@@ -254,9 +274,11 @@ func (c *workersAPIClient) login(
 	return result.Token, result.User.ID
 }
 
-// TestWorkersAPIEndToEnd verifies real HTTP requests,
-// bearer authentication, permissions and database writes.
-func TestWorkersAPIEndToEnd(t *testing.T) {
+const ownerPassword = "LocalTestOwner123!"
+const supervisorPassword = "LocalTestSupervisor123!"
+
+func newAuthenticatedAPI(t *testing.T) (*sql.DB, *workersAPIClient) {
+	t.Helper()
 	db := openWorkersAPITestDB(t)
 
 	ctx, cancel := context.WithTimeout(
@@ -264,9 +286,6 @@ func TestWorkersAPIEndToEnd(t *testing.T) {
 		60*time.Second,
 	)
 	defer cancel()
-
-	const ownerPassword = "LocalTestOwner123!"
-	const supervisorPassword = "LocalTestSupervisor123!"
 
 	authHandler := auth.New(
 		auth.NewRepository(db),
@@ -339,6 +358,7 @@ func TestWorkersAPIEndToEnd(t *testing.T) {
 	)
 
 	handler := buildHTTPHandler(
+		db,
 		authHandler,
 		eventHandler,
 		financeHandler,
@@ -350,7 +370,7 @@ func TestWorkersAPIEndToEnd(t *testing.T) {
 	)
 
 	server := httptest.NewServer(handler)
-	defer server.Close()
+	t.Cleanup(server.Close)
 
 	client := &workersAPIClient{
 		t:       t,
@@ -360,6 +380,13 @@ func TestWorkersAPIEndToEnd(t *testing.T) {
 
 	client.client.Timeout = 10 * time.Second
 
+	return db, client
+}
+
+// TestWorkersAPIEndToEnd verifies real HTTP requests,
+// bearer authentication, permissions and database writes.
+func TestWorkersAPIEndToEnd(t *testing.T) {
+	db, client := newAuthenticatedAPI(t)
 	// 1. Verify authentication is mandatory.
 	client.request(
 		http.MethodGet,
@@ -551,16 +578,12 @@ func TestWorkersAPIEndToEnd(t *testing.T) {
 			if len(financials.Expenses) != 0 || len(totals.Events) != 0 || totals.Pagination.Total != 0 {
 				t.Fatal("removed assignment still appears")
 			}
-		} else if len(financials.Expenses) != 1 || financials.Expenses[0].ID != -assignment.ID || financials.Expenses[0].Source != source || len(totals.Events) != 1 || totals.Events[0].Profit != profit || totals.Pagination.Total != 1 || totals.Transactions[0].Source != source || totals.Transactions[0].Amount != cost {
+		} else if len(financials.Expenses) != 1 || financials.Expenses[0].ID != -2*assignment.ID || financials.Expenses[0].Source != source || len(totals.Events) != 1 || totals.Events[0].Profit != profit || totals.Pagination.Total != 1 || totals.Transactions[0].Source != source || totals.Transactions[0].Amount != cost {
 			t.Fatalf("wrong wage detail: %+v %+v", financials, totals)
 		}
 	}
 	checkCosts("1500.00", "-1500.00", "worker_estimate")
 	client.request(http.MethodDelete, assignmentPath, supervisorToken, nil, http.StatusForbidden, nil)
-	client.request(http.MethodPut, assignmentPath, ownerToken, map[string]string{"work_role": "Cook", "agreed_wage": "1500.00", "earned_wage": "0.00"}, http.StatusOK, nil)
-	checkCosts("0.00", "0.00", "worker_wage")
-	client.request(http.MethodPut, assignmentPath, ownerToken, map[string]string{"work_role": "Cook", "agreed_wage": "1500.00", "earned_wage": "1250.50"}, http.StatusOK, nil)
-	checkCosts("1250.50", "-1250.50", "worker_wage")
 	client.request(http.MethodDelete, assignmentPath, ownerToken, nil, http.StatusOK, nil)
 	client.request(http.MethodGet, assignmentPath, ownerToken, nil, http.StatusNotFound, nil)
 	checkCosts("0.00", "0.00", "")
@@ -602,6 +625,12 @@ func TestWorkersAPIEndToEnd(t *testing.T) {
 
 	t.Log("Unconfirmed wage protection passed")
 
+	client.request(http.MethodPut, assignmentPath, ownerToken, map[string]string{"work_role": "Cook", "agreed_wage": "1500.00", "earned_wage": "0.00"}, http.StatusOK, nil)
+	client.request(http.MethodDelete, assignmentPath, ownerToken, nil, http.StatusConflict, nil)
+	checkCosts("0.00", "0.00", "worker_wage")
+	client.request(http.MethodPut, assignmentPath, ownerToken, map[string]string{"work_role": "Cook", "agreed_wage": "1500.00", "earned_wage": "1250.50"}, http.StatusOK, nil)
+	checkCosts("1250.50", "-1250.50", "worker_wage")
+	client.request(http.MethodDelete, assignmentPath, ownerToken, nil, http.StatusConflict, nil)
 	// 10. Confirm earned wages.
 	client.request(
 		http.MethodPut,

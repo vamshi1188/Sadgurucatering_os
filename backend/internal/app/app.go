@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"net/http"
 
@@ -11,6 +12,7 @@ import (
 	"github.com/vamshi1188/Sadgurucatering_os/backend/internal/db"
 	"github.com/vamshi1188/Sadgurucatering_os/backend/internal/events"
 	"github.com/vamshi1188/Sadgurucatering_os/backend/internal/finance"
+	"github.com/vamshi1188/Sadgurucatering_os/backend/internal/finance/owners"
 	financeReport "github.com/vamshi1188/Sadgurucatering_os/backend/internal/finance/report"
 	"github.com/vamshi1188/Sadgurucatering_os/backend/internal/httpserver"
 	"github.com/vamshi1188/Sadgurucatering_os/backend/internal/logger"
@@ -34,6 +36,7 @@ func New(cfg config.Config) *App {
 	authHandler := auth.New()
 
 	handler := buildHTTPHandler(
+		nil,
 		authHandler,
 		nil,
 		nil,
@@ -57,6 +60,7 @@ func New(cfg config.Config) *App {
 }
 
 func buildHTTPHandler(
+	database *sql.DB,
 	authHandler *auth.Handler,
 	eventHandler *events.Handler,
 	financeHandler *finance.Handler,
@@ -75,6 +79,11 @@ func buildHTTPHandler(
 		workerHandler,
 	)
 
+	if database != nil {
+		private := http.NewServeMux()
+		owners.Register(private, database)
+		handler = router.WithOwnerFinance(handler, authHandler.RequireOwner(private))
+	}
 	return middleware.Chain(
 		handler,
 		middleware.RequestID,
@@ -165,6 +174,7 @@ func (a *App) Run() error {
 
 	// Build the application router with all modules.
 	handler := buildHTTPHandler(
+		a.DB.SQL,
 		a.Auth,
 		eventHandler,
 		financeHandler,
