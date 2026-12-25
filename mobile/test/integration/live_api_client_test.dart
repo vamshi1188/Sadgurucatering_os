@@ -3,7 +3,12 @@ import 'package:sadguru_catering/core/network/api_client.dart';
 
 void main() {
   test('ApiClient reaches the live Sadguru API health endpoint', () async {
-    final client = ApiClient(baseUrl: 'http://13.60.199.18:3000/api/v1');
+    final client = ApiClient(
+      baseUrl: const String.fromEnvironment(
+        'API_BASE_URL',
+        defaultValue: 'http://13.60.199.18:3000/api/v1',
+      ),
+    );
 
     final response = await client.get<Map<String, dynamic>>(
       '/health',
