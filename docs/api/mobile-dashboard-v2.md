@@ -89,3 +89,20 @@ Statements contain `summary` and `page` with `total` and up to 100 `rows`. Incre
 `POST /events/{id}/income` accepts an optional lower-case nonzero UUID in `request_id` alongside `description` and `amount`. New mobile income forms send it. Retrying the same request as the same owner with the same event, normalized description and decimal amount returns the original entry (201). Reusing it for different data, a different owner, or a deleted entry returns 409. Concurrent same-key retries create one entry. A different key represents a new payment. Legacy callers that omit the key retain their original behavior. Migration 12 is required; its down migration refuses to drop recorded retry history.
 
 The mobile form preserves its key and locks the entered details after an uncertain response. This is same-form retry protection, not yet a persistent income recovery queue across app restarts. Review the recorded income list before recreating an uncertain payment after leaving the form.
+
+
+### Mobile recovery of uncertain financial writes
+
+For income, personal expenses, owner settlements and settlement reversals, the
+owner application saves one exact request payload to encrypted local storage
+before posting it. It is scoped to the authenticated owner ID and API base URL.
+On Android, the existing secure-storage flush channel is used before sending.
+Restoring the app never submits a transaction. The Finance tab allows the owner
+to explicitly retry the stored payload with its original UUID. Until resolved,
+a different request is refused. A definitive first-attempt validation or access
+rejection may clear the slot; rejection after an uncertain attempt does not.
+If retry remains in conflict, an administrator must verify the existing server
+record and resolve the situation before new writes. No automated bank transfer
+or clearing of an unresolved request is performed. The mechanism cannot protect
+against app data removal, a different device entering an unrelated UUID, or a
+legacy client that does not supply request IDs.

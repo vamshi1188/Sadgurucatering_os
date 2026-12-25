@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import 'api_exception.dart';
+import 'finance_recovery.dart';
 import 'api_response.dart';
 import '../storage/secure_storage.dart';
 
@@ -99,6 +100,10 @@ class ApiClient {
 
   void Function()? onUnauthorized;
 
+  // Assigned only by the authenticated owner shell. Keep a disposed guard
+  // until the next shell is installed, so old routes cannot replay writes.
+  FinanceRecovery? financeRecovery;
+
   Future<ApiResponse<T>> get<T>(
     String path, {
     Map<String, dynamic>? queryParameters,
@@ -116,16 +121,39 @@ class ApiClient {
     bool Function()? sessionGuard,
     T Function(dynamic data)? parser,
   }) {
-    return _request(
+    final recovery = financeRecovery;
+    Future<ApiResponse<T>> send(
+      String target,
+      Object? payload,
+      bool Function()? guard,
+    ) => _request(
       () => _dio.post<dynamic>(
-        path,
-        data: data,
-        options: sessionGuard == null
-            ? null
-            : Options(extra: {'sessionGuard': sessionGuard}),
+        target,
+        data: payload,
+        options: guard == null ? null : Options(extra: {'sessionGuard': guard}),
       ),
       parser,
     );
+    if (recovery != null && FinanceIntent.protects(path)) {
+      final FinanceIntent intent;
+      try {
+        intent = FinanceIntent(path, data);
+      } catch (_) {
+        return Future.error(FinanceRecovery.unavailable);
+      }
+      return recovery.record(
+        intent,
+        (saved, active) => send(
+          saved.path,
+          saved.body,
+          () =>
+              identical(financeRecovery, recovery) &&
+              active() &&
+              (sessionGuard?.call() ?? true),
+        ),
+      );
+    }
+    return send(path, data, sessionGuard);
   }
 
   Future<ApiResponse<T>> put<T>(

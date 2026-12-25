@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/network/api_client.dart';
+import '../../../core/network/finance_recovery.dart';
+import '../../finance/owners/finance_recovery_notice.dart';
 import '../../../core/design/app_colors.dart';
 
 import 'package:sadguru_catering/features/authentication/controllers/authentication_controller.dart';
@@ -66,6 +68,7 @@ class _ApplicationShellScreenState extends State<ApplicationShellScreen> {
   late final WorkforceController _workforce;
   late final WorkerService _workers;
   PaymentRecovery? _recovery;
+  FinanceRecovery? _financeRecovery;
 
   @override
   void initState() {
@@ -92,6 +95,13 @@ class _ApplicationShellScreenState extends State<ApplicationShellScreen> {
         isCurrent: ownerSession,
       );
       _recovery!.restore();
+      _financeRecovery = FinanceRecovery(
+        environment: widget.apiClient.baseUrl,
+        userId: user.id,
+        isCurrent: ownerSession,
+      );
+      widget.apiClient.financeRecovery = _financeRecovery;
+      _financeRecovery!.restore();
     }
   }
 
@@ -265,6 +275,7 @@ class _ApplicationShellScreenState extends State<ApplicationShellScreen> {
     _financeController.dispose();
     _workforce.dispose();
     _recovery?.dispose();
+    _financeRecovery?.dispose();
     super.dispose();
   }
 
@@ -365,6 +376,14 @@ class _ApplicationShellScreenState extends State<ApplicationShellScreen> {
                 if (mounted && _currentTab == ApplicationTab.workers) {
                   _workforce.refresh();
                 }
+              },
+            ),
+          if (_currentTab == ApplicationTab.finance && _financeRecovery != null)
+            FinanceRecoveryNotice(
+              _financeRecovery!,
+              api: widget.apiClient,
+              onRefresh: () {
+                if (mounted) _financeController.refresh();
               },
             ),
           Expanded(child: _buildCurrentScreen()),

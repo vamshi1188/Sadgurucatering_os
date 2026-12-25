@@ -1363,4 +1363,14 @@ class AppLocalizationsTe extends AppLocalizations {
   @override
   String get incomeRetryNotice =>
       'ఫలితం ఇంకా నిర్ధారణ కాలేదు. వివరాలను మార్చకుండా మళ్లీ ప్రయత్నించండి. ఈ స్క్రీన్ నుండి బయటకు వెళితే, ఈ చెల్లింపును మళ్లీ నమోదు చేసే ముందు నమోదైన ఆదాయాన్ని తనిఖీ చేయండి.';
+
+  @override
+  String get financeRecoveryTitle => 'పూర్తికాని ఆర్థిక నమోదును పరిశీలించండి';
+
+  @override
+  String get financeRecoveryHint =>
+      'ఆర్థిక నమోదు ఇప్పటికే సేవ్ అయి ఉండవచ్చు. ఫైనాన్స్ తెరిచి అసలు నమోదునే పరిశీలించి మళ్లీ ప్రయత్నించండి. కొత్తగా నమోదు చేయవద్దు. మళ్లీ ప్రయత్నించినా విఫలమైతే నిర్వాహకుడితో నమోదులను ధృవీకరించండి.';
+
+  @override
+  String get financeRecoverySuccess => 'అసలు ఆర్థిక నమోదు ధృవీకరించబడింది.';
 }

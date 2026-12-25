@@ -2652,6 +2652,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The result is unconfirmed. Retry without changing the details. If you leave, check recorded income before entering this payment again.'**
   String get incomeRetryNotice;
+
+  /// No description provided for @financeRecoveryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review unfinished financial record'**
+  String get financeRecoveryTitle;
+
+  /// No description provided for @financeRecoveryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A financial record may already be saved. Open Finance to review and retry only the original record. Do not enter it again. If retry keeps failing, verify the records with the administrator.'**
+  String get financeRecoveryHint;
+
+  /// No description provided for @financeRecoverySuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Original financial record confirmed.'**
+  String get financeRecoverySuccess;
 }
 
 class _AppLocalizationsDelegate

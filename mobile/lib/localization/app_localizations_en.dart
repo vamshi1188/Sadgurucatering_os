@@ -1361,4 +1361,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get incomeRetryNotice =>
       'The result is unconfirmed. Retry without changing the details. If you leave, check recorded income before entering this payment again.';
+
+  @override
+  String get financeRecoveryTitle => 'Review unfinished financial record';
+
+  @override
+  String get financeRecoveryHint =>
+      'A financial record may already be saved. Open Finance to review and retry only the original record. Do not enter it again. If retry keeps failing, verify the records with the administrator.';
+
+  @override
+  String get financeRecoverySuccess => 'Original financial record confirmed.';
 }

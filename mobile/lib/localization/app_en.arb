@@ -560,5 +560,8 @@
   "ownerReview": "Check the payer, amount, method and date before saving.",
   "dashRepeatFilter": "Same-day repeat assignments",
   "servingLockedWorker": "A confirmed or paid assignment cannot be removed or returned to an estimate.",
-  "incomeRetryNotice": "The result is unconfirmed. Retry without changing the details. If you leave, check recorded income before entering this payment again."
+  "incomeRetryNotice": "The result is unconfirmed. Retry without changing the details. If you leave, check recorded income before entering this payment again.",
+  "financeRecoveryTitle": "Review unfinished financial record",
+  "financeRecoveryHint": "A financial record may already be saved. Open Finance to review and retry only the original record. Do not enter it again. If retry keeps failing, verify the records with the administrator.",
+  "financeRecoverySuccess": "Original financial record confirmed."
 }
