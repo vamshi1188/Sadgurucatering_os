@@ -14,8 +14,7 @@ WITH eligible AS (
     LEFT JOIN (SELECT group_id,sum(amount) allocated FROM serving_payments GROUP BY 1) p
         ON p.group_id=g.id
 ), summary AS (
-    SELECT coalesce($1,min(event_date),$3::date) AS first_date,
-           coalesce($2,max(event_date),$3::date) AS last_date,
+    SELECT min(event_date) AS first_date, max(event_date) AS last_date,
            count(DISTINCT id) AS events, count(DISTINCT worker_id) FILTER (WHERE confirmed AND event_date<=$3) AS worked,
            count(worker_id) AS regular, coalesce(sum(people) FILTER (WHERE worker_id IS NULL),0) AS serving,
            coalesce(sum(people) FILTER (WHERE NOT confirmed),0) AS unconfirmed,
@@ -28,15 +27,19 @@ WITH eligible AS (
 ), payments AS (
     SELECT payment_date,amount FROM worker_payments
     UNION ALL SELECT payment_date,amount FROM serving_payments
+), paid AS (
+    SELECT min(payment_date) AS first_payment, max(payment_date) AS last_payment,
+           coalesce(sum(amount),0.00) AS paid_in_period
+    FROM payments WHERE $1 IS NULL OR payment_date BETWEEN $1 AND $2
 )
 SELECT jsonb_build_object(
-    'from',first_date,'to',last_date,'events',events,
+    'from',coalesce($1,least(first_date,first_payment),$3::date),
+    'to',coalesce($2,greatest(last_date,last_payment),$3::date),'events',events,
     'active_workers',(SELECT count(*) FROM workers WHERE active),'unique_workers',worked,
     'regular_assignments',regular,'serving_assignments',serving,'unconfirmed',unconfirmed,
     'regular_wages',regular_wages::text,'serving_wages',serving_wages::text,
     'labour_cost',(regular_wages+serving_wages)::text,'confirmed',confirmed::text,
     'estimated',estimated::text,'allocated',allocated::text,'outstanding',(confirmed-allocated)::text,
     'settled_percent',round(100*allocated/nullif(confirmed,0),2)::text,
-    'paid_in_period',(SELECT coalesce(sum(amount),0.00)::text FROM payments
-                      WHERE $1 IS NULL OR payment_date BETWEEN $1 AND $2)
-) FROM summary
+    'paid_in_period',paid_in_period::text
+) FROM summary CROSS JOIN paid

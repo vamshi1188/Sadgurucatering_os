@@ -48,7 +48,7 @@ func TestRejectInvalidDashboardFilters(t *testing.T) {
 			t.Errorf("%s got %d", q, rec.Code)
 		}
 	}
-	for _, q := range []string{"limit=101", "offset=-1", "staff=both", "status=cancelled", "from=2020-01-01&to=2021-01-01", "from=2024-01-01", "future=maybe"} {
+	for _, q := range []string{"limit=101", "offset=-1", "staff=both", "status=cancelled", "from=2020-01-01&to=2021-01-01", "from=2024-01-01", "future=maybe", "q=%ff"} {
 		rec := httptest.NewRecorder()
 		h.Calendar(rec, httptest.NewRequest("GET", "/?"+q, nil))
 		if rec.Code != 400 {

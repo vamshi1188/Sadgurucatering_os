@@ -102,7 +102,7 @@ func (h *Handler) Calendar(w http.ResponseWriter, r *http.Request) {
 	search := strings.TrimSpace(q.Get("q"))
 	offset, validOffset := number(q, "offset", 0, 0, 1000000)
 	limit, validLimit := number(q, "limit", 25, 1, 100)
-	if !validOffset || !validLimit || utf8.RuneCountInString(search) > 255 || strings.IndexByte(search, 0) >= 0 ||
+	if !validOffset || !validLimit || !utf8.ValidString(search) || utf8.RuneCountInString(search) > 255 || strings.IndexByte(search, 0) >= 0 ||
 		(status != "" && status != "upcoming" && status != "running" && status != "completed") ||
 		(staff != "" && staff != "assigned" && staff != "unassigned" && staff != "regular" && staff != "serving" && staff != "repeat") ||
 		(future != "" && future != "true" && future != "false") {
