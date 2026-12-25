@@ -24,7 +24,7 @@ func (h handler) statement(r *http.Request, _ int64) (any, error) {
 	if payer != "" && !validPayer(payer) {
 		return nil, invalid
 	}
-	if mode != "" && mode != "claims" && mode != "pending" && mode != "events" {
+	if mode != "" && mode != "claims" && mode != "pending" && mode != "history" && mode != "events" {
 		return nil, invalid
 	}
 	if from == "" && to == "" {
@@ -116,11 +116,13 @@ const activitySQL = ledgerSQL + `, selected AS (
     SELECT * FROM ledger
     WHERE CASE $5::text
         WHEN 'pending' THEN kind='claim' AND remaining>0 AND activity_date<=$4
+        WHEN 'history' THEN kind<>'claim' AND activity_date BETWEEN $3 AND $4
         WHEN 'claims' THEN kind='claim' AND activity_date BETWEEN $3 AND $4
         ELSE activity_date BETWEEN $3 AND $4 END
 ), items AS (
     SELECT l.claim_id,l.activity_date,l.kind,l.payer,l.event_id,e.title,l.expense_id,
       l.worker_payment_id,l.serving_payment_id,l.settlement_id,rev.settlement_id IS NOT NULL reversed,
+      (SELECT sum(a.amount)::text FROM owner_allocations a WHERE a.settlement_id=l.settlement_id) settlement_total,
       l.spent::text,l.received::text,l.remaining::text,l.payment_method,l.payment_reference,
       l.created_at,l.recorded_by,x.classified_by,x.classified_at,coalesce(x.description,'') description,
       x.id IS NOT NULL AND x.expense_date IS NULL inferred_date

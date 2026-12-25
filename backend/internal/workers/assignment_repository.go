@@ -248,6 +248,7 @@ func (r *Repository) UpdateEventWorker(
 			notes = $5,
 			updated_at = NOW()
 		WHERE id = $1
+			AND ($4::numeric IS NOT NULL OR earned_wage IS NULL)
 			AND COALESCE($4::numeric, 0) >= (
 				SELECT COALESCE(SUM(amount), 0)
 				FROM worker_payments
@@ -263,6 +264,9 @@ func (r *Repository) UpdateEventWorker(
 	).Scan(&id)
 
 	if errors.Is(err, sql.ErrNoRows) {
+		if earnedWage == nil {
+			return EventWorker{}, ErrAssignmentLocked
+		}
 		return EventWorker{}, ErrWageBelowPaid
 	}
 	if err != nil {
@@ -416,7 +420,7 @@ func (r *Repository) RemoveAssignment(ctx context.Context, id int64) error {
 	}
 	result, err := tx.ExecContext(ctx, `
  UPDATE event_workers SET removed_at=now(),updated_at=now()
- WHERE id=$1 AND NOT EXISTS (SELECT FROM worker_payments WHERE event_worker_id=$1)`, id)
+ WHERE id=$1 AND earned_wage IS NULL AND NOT EXISTS (SELECT FROM worker_payments WHERE event_worker_id=$1)`, id)
 	if err != nil {
 		return err
 	}
@@ -425,7 +429,7 @@ func (r *Repository) RemoveAssignment(ctx context.Context, id int64) error {
 		return err
 	}
 	if n == 0 {
-		return ErrAssignmentPaid
+		return ErrAssignmentLocked
 	}
 	return tx.Commit()
 }

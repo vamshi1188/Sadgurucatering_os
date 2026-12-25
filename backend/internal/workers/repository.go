@@ -8,7 +8,7 @@ import (
 )
 
 var (
-	ErrAssignmentPaid      = errors.New("cannot remove an assignment with recorded payments")
+	ErrAssignmentLocked    = errors.New("cannot remove or unconfirm an assignment with confirmed wages or payments")
 	ErrWorkerNotFound      = errors.New("worker not found")
 	ErrEventNotFound       = errors.New("event not found")
 	ErrAssignmentNotFound  = errors.New("worker assignment not found")

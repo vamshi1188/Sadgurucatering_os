@@ -67,7 +67,9 @@ func findPaymentRequest(
 				AND payment_date = $4::date
 				AND payment_method = $5
 				AND payment_reference
-					IS NOT DISTINCT FROM $6::text AND payer IS NOT DISTINCT FROM $7::text AND COALESCE(actor_id,recorded_by)=$8
+					IS NOT DISTINCT FROM $6::text
+                AND payer IS NOT DISTINCT FROM $7::text
+                AND COALESCE(actor_id,recorded_by) IS NOT DISTINCT FROM $8::bigint
 			)
 		FROM worker_payments
 		WHERE request_id = $1::uuid

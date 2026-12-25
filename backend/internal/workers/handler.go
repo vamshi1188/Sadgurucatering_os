@@ -253,7 +253,7 @@ func writeWorkerError(
 			appErrors.InvalidRequest(err.Error()),
 		)
 
-	case errors.Is(err, errGroupChanged), errors.Is(err, ErrAssignmentPaid), errors.Is(err, ErrDuplicateAssignment),
+	case errors.Is(err, errGroupChanged), errors.Is(err, ErrAssignmentLocked), errors.Is(err, ErrDuplicateAssignment),
 		errors.Is(err, ErrInactiveWorker),
 		errors.Is(err, ErrWageNotConfirmed),
 		errors.Is(err, ErrOverpayment),

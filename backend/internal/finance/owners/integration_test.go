@@ -180,6 +180,10 @@ func TestOwnerLedger(t *testing.T) {
 	}
 	check("settlements", strings.Replace(payment, "4999.99", "1", 1), 409)
 	summary("payer=me&mode=pending", map[string]string{"current": "8200.00", "received": "5000.00"})
+	history := check("statement?mode=history", "", 200)["page"].(map[string]any)["rows"].([]any)
+	if len(history) != 2 || history[0].(map[string]any)["settlement_total"] != "5000.00" {
+		t.Fatalf("unexpected history %+v", history)
+	}
 	summary("mode=events", map[string]string{"current": "23200.00"})
 	summary("from=2025-11-01&to=2025-11-30", map[string]string{"opening": "0.00", "closing": "28200.00", "current": "23200.00"})
 	summary("from=2025-12-01&to=2025-12-31", map[string]string{"opening": "28200.00", "spent": "0.00", "received": "5000.00", "closing": "23200.00"})
