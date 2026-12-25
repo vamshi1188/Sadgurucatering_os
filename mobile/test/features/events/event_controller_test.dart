@@ -57,6 +57,25 @@ void main() {
     expect(controller.error, isNull);
   });
 
+  test('a failed selection never shows the previous workspace', () async {
+    await controller.selectEvent(1);
+    service.shouldFail = true;
+    await controller.selectEvent(2);
+    expect(controller.selectedEvent, isNull);
+    expect(controller.error, isNotNull);
+  });
+
+  test(
+    'popping while a request is pending does not notify disposed listeners',
+    () async {
+      final popped = EventController(service);
+      final read = popped.selectEvent(1);
+      popped.dispose();
+      await read;
+      expect(popped.selectedEvent, isNull);
+    },
+  );
+
   test('createEvent adds server event and selects it', () async {
     final result = await controller.createEvent(
       title: 'Reception',

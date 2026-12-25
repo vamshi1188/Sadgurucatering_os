@@ -7,7 +7,7 @@ void main() {
     final event = Event.fromJson({
       'id': 42,
       'title': 'Wedding Reception',
-      'event_date': '2026-09-05',
+      'event_date': '2026-09-05T00:00:00Z',
       'venue': 'Sadguru Function Hall',
       'guest_count': 500,
       'status': 'upcoming',

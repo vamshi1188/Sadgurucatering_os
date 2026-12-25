@@ -284,6 +284,30 @@ void main() {
     }
   });
 
+  test('a delayed 401 cannot sign out a new session', () async {
+    final storage = FakeTokenStorage()..token = 'first';
+    final dio = Dio(BaseOptions(baseUrl: baseUrl));
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onError: (error, handler) {
+          storage.token = 'replacement';
+          handler.next(error);
+        },
+      ),
+    );
+    var expired = false;
+    final client = ApiClient(baseUrl: baseUrl, dio: dio, secureStorage: storage)
+      ..onUnauthorized = () {
+        expired = true;
+      };
+    await expectLater(
+      client.get<dynamic>('/error'),
+      throwsA(isA<ApiException>()),
+    );
+    expect(storage.token, 'replacement');
+    expect(expired, isFalse);
+  });
+
   test('sends bearer token from secure storage', () async {
     final storage = FakeTokenStorage()..token = 'secure-session-token';
     final client = ApiClient(baseUrl: baseUrl, secureStorage: storage);

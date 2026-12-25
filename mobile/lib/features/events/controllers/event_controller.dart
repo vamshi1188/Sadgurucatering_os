@@ -17,6 +17,16 @@ class EventController extends ChangeNotifier {
   AppError? _error;
 
   bool _isLoading = false;
+  int _request = 0;
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _request++;
+    super.dispose();
+  }
+
   bool _isMutating = false;
 
   List<Event> get events => List.unmodifiable(_events);
@@ -26,34 +36,49 @@ class EventController extends ChangeNotifier {
   bool get isMutating => _isMutating;
 
   Future<void> load() async {
+    if (_disposed) return;
+    final request = ++_request;
     _isLoading = true;
     _error = null;
     notifyListeners();
 
     try {
-      _events = await _service.getEvents();
+      final value = await _service.getEvents();
+      if (request == _request) _events = value;
     } on ApiException catch (exception) {
-      _error = ErrorHandler.fromApiException(exception);
+      if (request == _request) {
+        _error = ErrorHandler.fromApiException(exception);
+      }
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (request == _request) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 
   Future<void> refresh() => load();
 
   Future<void> selectEvent(int id) async {
+    if (_selectedEvent?.id != id) _selectedEvent = null;
+    if (_disposed) return;
+    final request = ++_request;
     _isLoading = true;
     _error = null;
     notifyListeners();
 
     try {
-      _selectedEvent = await _service.getEvent(id);
+      final value = await _service.getEvent(id);
+      if (request == _request) _selectedEvent = value;
     } on ApiException catch (exception) {
-      _error = ErrorHandler.fromApiException(exception);
+      if (request == _request) {
+        _error = ErrorHandler.fromApiException(exception);
+      }
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (request == _request) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -105,6 +130,9 @@ class EventController extends ChangeNotifier {
   Future<void> retry() => load();
 
   Future<bool> _runMutation(Future<void> Function() mutation) async {
+    if (_disposed || _isMutating) return false;
+    _request++;
+    _isLoading = false;
     _isMutating = true;
     _error = null;
     notifyListeners();
@@ -117,12 +145,12 @@ class EventController extends ChangeNotifier {
       return false;
     } finally {
       _isMutating = false;
-      notifyListeners();
+      if (!_disposed) notifyListeners();
     }
   }
 
   void clearError() {
-    if (_error == null) {
+    if (_disposed || _error == null) {
       return;
     }
 
@@ -131,7 +159,7 @@ class EventController extends ChangeNotifier {
   }
 
   void clearSelectedEvent() {
-    if (_selectedEvent == null) {
+    if (_disposed || _selectedEvent == null) {
       return;
     }
 

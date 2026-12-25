@@ -50,6 +50,23 @@ Income _income(int id, String description, String amount) => Income(
 );
 
 void main() {
+  test(
+    'a failed refresh after a successful write does not invite a second POST',
+    () async {
+      final service = _FakeIncomeService(
+        const IncomeFinancials(eventId: 1, totalIncome: '0.00', income: []),
+      )..shouldFail = true;
+      final controller = IncomeController(eventId: 1, service: service);
+      expect(
+        await controller.createIncome(description: 'Receipt', amount: '4.00'),
+        isTrue,
+      );
+      expect(controller.error, isNotNull);
+      expect(service.createCount, 1);
+      controller.dispose();
+    },
+  );
+
   test('loads canonical records and total', () async {
     final service = _FakeIncomeService(
       IncomeFinancials(

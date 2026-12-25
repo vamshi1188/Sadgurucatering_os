@@ -54,8 +54,21 @@ class ApiClient {
         onError: (error, handler) async {
           if (error.response?.statusCode == 401 &&
               !error.requestOptions.path.endsWith('/auth/login')) {
-            await _secureStorage?.clearToken();
-            onUnauthorized?.call();
+            // A dashboard request may complete after another user signs in.
+            // Only the session whose token was rejected should be expired.
+            try {
+              final current = await _secureStorage?.readToken();
+              final rejected = error.requestOptions.headers['Authorization'];
+              if (rejected ==
+                  (current == null || current.isEmpty
+                      ? null
+                      : 'Bearer $current')) {
+                await _secureStorage?.clearToken();
+                onUnauthorized?.call();
+              }
+            } catch (_) {
+              // Still propagate the original HTTP error if storage is unavailable.
+            }
           }
           handler.next(error);
         },

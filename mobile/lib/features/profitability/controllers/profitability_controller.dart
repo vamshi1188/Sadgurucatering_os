@@ -15,23 +15,39 @@ class ProfitabilityController extends ChangeNotifier {
   Profitability? _profitability;
   AppError? _error;
   bool _isLoading = false;
+  int _request = 0;
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _request++;
+    super.dispose();
+  }
 
   Profitability? get profitability => _profitability;
   AppError? get error => _error;
   bool get isLoading => _isLoading;
 
   Future<void> load() async {
+    if (_disposed) return;
+    final request = ++_request;
     _isLoading = true;
     _error = null;
     notifyListeners();
 
     try {
-      _profitability = await service.getProfitability(eventId);
+      final value = await service.getProfitability(eventId);
+      if (request == _request) _profitability = value;
     } on ApiException catch (exception) {
-      _error = ErrorHandler.fromApiException(exception);
+      if (request == _request) {
+        _error = ErrorHandler.fromApiException(exception);
+      }
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (request == _request) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -40,7 +56,7 @@ class ProfitabilityController extends ChangeNotifier {
   Future<void> retry() => load();
 
   void clearError() {
-    if (_error == null) {
+    if (_disposed || _error == null) {
       return;
     }
 
