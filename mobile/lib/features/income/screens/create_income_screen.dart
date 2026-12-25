@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../../core/design/app_spacing.dart';
 import '../../../core/errors/app_error_localization.dart';
@@ -22,6 +23,8 @@ class CreateIncomeScreen extends StatefulWidget {
 }
 
 class _CreateIncomeScreenState extends State<CreateIncomeScreen> {
+  String _requestId = const Uuid().v4();
+  bool _retryOnly = false;
   final _formKey = GlobalKey<FormState>();
   final _descriptionController = TextEditingController();
   final _amountController = TextEditingController();
@@ -43,6 +46,7 @@ class _CreateIncomeScreenState extends State<CreateIncomeScreen> {
     final success = await widget.controller.createIncome(
       description: _descriptionController.text.trim(),
       amount: _amountController.text.trim(),
+      requestId: _requestId,
     );
 
     if (!mounted) {
@@ -60,6 +64,16 @@ class _CreateIncomeScreenState extends State<CreateIncomeScreen> {
 
     final error = widget.controller.error;
     if (error != null) {
+      // A definitive first-attempt rejection cannot have committed the write.
+      // An uncertain earlier attempt keeps its original UUID and payload.
+      final rejected = [400, 403, 404, 422].contains(error.statusCode);
+      setState(() {
+        if (!_retryOnly && rejected) {
+          _requestId = const Uuid().v4();
+        } else {
+          _retryOnly = true;
+        }
+      });
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -85,7 +99,7 @@ class _CreateIncomeScreenState extends State<CreateIncomeScreen> {
                 AppTextField(
                   controller: _descriptionController,
                   label: l10n.description,
-                  enabled: !widget.controller.isMutating,
+                  enabled: !widget.controller.isMutating && !_retryOnly,
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
                       return l10n.requiredDescription;
@@ -103,17 +117,21 @@ class _CreateIncomeScreenState extends State<CreateIncomeScreen> {
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
-                  enabled: !widget.controller.isMutating,
+                  enabled: !widget.controller.isMutating && !_retryOnly,
                   validator: (value) {
                     final amount = value?.trim() ?? '';
-                    if (!RegExp(r'^(?:0*[1-9]\d*)(?:\.\d{1,2})?$')
-                        .hasMatch(amount)) {
+                    if (!RegExp(r'^\d{1,10}(?:\.\d{1,2})?$').hasMatch(amount) ||
+                        !RegExp(r'[1-9]').hasMatch(amount)) {
                       return l10n.invalidAmount;
                     }
                     return null;
                   },
                 ),
                 const SizedBox(height: AppSpacing.large),
+                if (_retryOnly) ...[
+                  Text(l10n.incomeRetryNotice),
+                  const SizedBox(height: AppSpacing.medium),
+                ],
                 PrimaryButton(
                   label: l10n.save,
                   icon: Icons.save_outlined,

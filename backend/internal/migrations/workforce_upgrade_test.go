@@ -178,4 +178,7 @@ func TestWorkforceUpgrade(t *testing.T) {
 		verifyHistory()
 		checkCosts()
 	}
+	refuse("000012_income_requests.down.sql",
+		"INSERT INTO income_requests(request_id,fingerprint,income_id) VALUES ('21000000-0000-4000-8000-000000000002',decode(repeat('ab',32),'hex'),1)",
+		"income retry history exists")
 }

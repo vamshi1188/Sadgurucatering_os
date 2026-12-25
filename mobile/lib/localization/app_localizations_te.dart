@@ -1355,4 +1355,8 @@ class AppLocalizationsTe extends AppLocalizations {
   @override
   String get servingLockedWorker =>
       'నిర్ధారించిన లేదా చెల్లించిన పనిని తొలగించలేరు లేదా తిరిగి అంచనాగా మార్చలేరు.';
+
+  @override
+  String get incomeRetryNotice =>
+      'ఫలితం ఇంకా నిర్ధారణ కాలేదు. వివరాలను మార్చకుండా మళ్లీ ప్రయత్నించండి. ఈ స్క్రీన్ నుండి బయటకు వెళితే, ఈ చెల్లింపును మళ్లీ నమోదు చేసే ముందు నమోదైన ఆదాయాన్ని తనిఖీ చేయండి.';
 }

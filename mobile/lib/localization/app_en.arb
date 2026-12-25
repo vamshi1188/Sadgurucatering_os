@@ -558,5 +558,6 @@
   "ownerReference": "Reference / reason",
   "ownerReview": "Check the payer, amount, method and date before saving.",
   "dashRepeatFilter": "Same-day repeat assignments",
-  "servingLockedWorker": "A confirmed or paid assignment cannot be removed or returned to an estimate."
+  "servingLockedWorker": "A confirmed or paid assignment cannot be removed or returned to an estimate.",
+  "incomeRetryNotice": "The result is unconfirmed. Retry without changing the details. If you leave, check recorded income before entering this payment again."
 }

@@ -61,12 +61,14 @@ class IncomeController extends ChangeNotifier {
   Future<bool> createIncome({
     required String description,
     required String amount,
+    String? requestId,
   }) {
     return _runMutation(() async {
       await service.createIncome(
         eventId: eventId,
         description: description,
         amount: amount,
+        requestId: requestId,
       );
       await load();
     });

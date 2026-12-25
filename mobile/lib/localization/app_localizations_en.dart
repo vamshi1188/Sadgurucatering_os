@@ -1353,4 +1353,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get servingLockedWorker =>
       'A confirmed or paid assignment cannot be removed or returned to an estimate.';
+
+  @override
+  String get incomeRetryNotice =>
+      'The result is unconfirmed. Retry without changing the details. If you leave, check recorded income before entering this payment again.';
 }

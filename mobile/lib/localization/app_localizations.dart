@@ -2640,6 +2640,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A confirmed or paid assignment cannot be removed or returned to an estimate.'**
   String get servingLockedWorker;
+
+  /// No description provided for @incomeRetryNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'The result is unconfirmed. Retry without changing the details. If you leave, check recorded income before entering this payment again.'**
+  String get incomeRetryNotice;
 }
 
 class _AppLocalizationsDelegate

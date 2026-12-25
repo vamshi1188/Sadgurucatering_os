@@ -40,6 +40,7 @@ void main() {
         final body = await utf8.decoder.bind(request).join();
         final payload = jsonDecode(body) as Map<String, dynamic>;
         expect(payload['amount'], '100.00');
+        expect(payload['request_id'], '10000000-0000-4000-8000-000000000001');
         request.response
           ..statusCode = HttpStatus.created
           ..headers.contentType = ContentType.json
@@ -84,6 +85,7 @@ void main() {
       eventId: 1,
       description: 'Second payment',
       amount: '100.00',
+      requestId: '10000000-0000-4000-8000-000000000001',
     );
     expect(created.id, 11);
 
