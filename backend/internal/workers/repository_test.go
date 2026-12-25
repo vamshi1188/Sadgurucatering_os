@@ -219,7 +219,7 @@ func expectPaymentRequestNotFound(
 			amount,
 			"2026-12-18",
 			"cash",
-			nil,
+			nil, nil, int64(1),
 		).
 		WillReturnRows(
 			sqlmock.NewRows([]string{"id", "matches"}),
@@ -236,7 +236,7 @@ func paymentTestRows() *sqlmock.Rows {
 		"payment_reference",
 		"request_id",
 		"recorded_by",
-		"created_at",
+		"created_at", "payer",
 	}).AddRow(
 		int64(1),
 		int64(10),
@@ -246,7 +246,7 @@ func paymentTestRows() *sqlmock.Rows {
 		nil,
 		testRequestID,
 		int64(1),
-		time.Now().UTC(),
+		time.Now().UTC(), nil,
 	)
 }
 
@@ -275,7 +275,7 @@ func TestRecordPartialPayment(t *testing.T) {
 			"cash",
 			nil,
 			testRequestID,
-			int64(1),
+			int64(1), nil,
 		).
 		WillReturnRows(paymentTestRows())
 
@@ -289,7 +289,7 @@ func TestRecordPartialPayment(t *testing.T) {
 		MethodCash,
 		nil,
 		testRequestID,
-		1,
+		1, nil,
 	)
 
 	if err != nil {
@@ -392,7 +392,7 @@ func TestRejectInvalidPayments(t *testing.T) {
 				MethodCash,
 				nil,
 				testRequestID,
-				1,
+				1, nil,
 			)
 
 			if !errors.Is(err, tt.expectedError) {
@@ -420,7 +420,7 @@ func TestDuplicatePaymentReturnsOriginal(t *testing.T) {
 			"500.00",
 			"2026-12-18",
 			"cash",
-			nil,
+			nil, nil, int64(1),
 		).
 		WillReturnRows(
 			sqlmock.NewRows([]string{"id", "matches"}).
@@ -441,7 +441,7 @@ func TestDuplicatePaymentReturnsOriginal(t *testing.T) {
 		MethodCash,
 		nil,
 		testRequestID,
-		1,
+		1, nil,
 	)
 
 	if err != nil {
@@ -467,7 +467,7 @@ func TestPaymentRequestConflict(t *testing.T) {
 			"700.00",
 			"2026-12-18",
 			"cash",
-			nil,
+			nil, nil, int64(1),
 		).
 		WillReturnRows(
 			sqlmock.NewRows([]string{"id", "matches"}).
@@ -484,7 +484,7 @@ func TestPaymentRequestConflict(t *testing.T) {
 		MethodCash,
 		nil,
 		testRequestID,
-		1,
+		1, nil,
 	)
 
 	if !errors.Is(err, ErrPaymentConflict) {

@@ -347,3 +347,10 @@ class EarningsChart extends StatelessWidget {
     );
   }
 }
+
+String fundingLabel(AppLocalizations l, String payer) => switch (payer) {
+  'me' => l.personalMe,
+  'dad' => l.personalDad,
+  'business' => l.servingBusiness,
+  _ => '—',
+};

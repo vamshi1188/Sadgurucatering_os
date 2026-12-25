@@ -48,6 +48,7 @@ void main() {
       expect(requestedUri!.path, '/api/v1/finance/summary');
       expect(requestedUri!.queryParameters, {
         'period': 'custom',
+        'basis': 'event',
         'from': '2026-09-01',
         'to': '2026-09-30',
         'page': '2',

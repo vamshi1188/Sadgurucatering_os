@@ -128,9 +128,13 @@ func openWorkerIntegrationDB(t *testing.T) *sql.DB {
 		t.Fatal(err)
 	}
 
-	if version != 9 || dirty {
+	latest, err := migrations.Latest(migrationsPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if version != latest || dirty {
 		t.Fatalf(
-			"expected clean migration version 9, got version=%d dirty=%v",
+			"expected clean migration version %d, got version=%d dirty=%v", latest,
 			version,
 			dirty,
 		)
@@ -636,4 +640,83 @@ func TestWorkersPostgresIntegration(t *testing.T) {
 	t.Log("Event deletion protection passed")
 
 	t.Log("All worker PostgreSQL integration checks passed")
+}
+
+func TestConfirmedAssignmentCannotDisappearPostgres(t *testing.T) {
+	db := openWorkerIntegrationDB(t)
+	ctx := context.Background()
+	event, _ := createIntegrationFixtures(t, ctx, db)
+	service := NewService(NewRepository(db))
+	worker, err := service.CreateWorker(ctx, CreateWorkerInput{Name: "Cook"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	assign := func() EventWorker {
+		t.Helper()
+		a, err := service.AssignWorker(ctx, event, AssignWorkerInput{WorkerID: worker.ID, WorkRole: "Cook", AgreedWage: "500"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return a
+	}
+	first := assign()
+	if err := service.RemoveAssignment(ctx, first.ID); err != nil {
+		t.Fatal(err)
+	}
+	second := assign()
+	if first.ID == second.ID {
+		t.Fatal("reused removed assignment")
+	}
+	for _, wage := range []string{"0.00", "500.00"} {
+		update := UpdateEventWorkerInput{WorkRole: "Cook", AgreedWage: "500", EarnedWage: &wage}
+		if _, err := service.UpdateEventWorker(ctx, second.ID, update); err != nil {
+			t.Fatal(err)
+		}
+		if err := service.RemoveAssignment(ctx, second.ID); !errors.Is(err, ErrAssignmentLocked) {
+			t.Fatal(err)
+		}
+		update.EarnedWage = nil
+		if _, err := service.UpdateEventWorker(ctx, second.ID, update); !errors.Is(err, ErrAssignmentLocked) {
+			t.Fatal(err)
+		}
+		summary, err := service.GetEventWorkerSummary(ctx, event)
+		if err != nil || summary.TotalWorkers != 1 || summary.UnconfirmedWorkers != 0 || summary.TotalPending != wage {
+			t.Fatal(summary, err)
+		}
+	}
+}
+
+func TestConcurrentConfirmationRemovalPostgres(t *testing.T) {
+	db := openWorkerIntegrationDB(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	event, _ := createIntegrationFixtures(t, ctx, db)
+	service := NewService(NewRepository(db))
+	worker, err := service.CreateWorker(ctx, CreateWorkerInput{Name: "Cook"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, err := service.AssignWorker(ctx, event, AssignWorkerInput{WorkerID: worker.ID, WorkRole: "Cook", AgreedWage: "500"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	confirms := make(chan error, 1)
+	go func() {
+		wage := "500"
+		_, err := service.UpdateEventWorker(ctx, a.ID, UpdateEventWorkerInput{WorkRole: "Cook", AgreedWage: "500", EarnedWage: &wage})
+		confirms <- err
+	}()
+	removal := service.RemoveAssignment(ctx, a.ID)
+	confirm := <-confirms
+	summary, err := service.GetEventWorkerSummary(ctx, event)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if confirm == nil {
+		if !errors.Is(removal, ErrAssignmentLocked) || summary.TotalPending != "500.00" {
+			t.Fatal(removal, summary)
+		}
+	} else if !errors.Is(confirm, ErrAssignmentNotFound) || removal != nil || summary.TotalWorkers != 0 {
+		t.Fatal(confirm, removal, summary)
+	}
 }

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 type Service struct {
@@ -45,6 +46,12 @@ func (s *Service) validateCreateInput(input *CreateInput) error {
 	input.Title = strings.TrimSpace(input.Title)
 	input.Venue = strings.TrimSpace(input.Venue)
 
+	if utf8.RuneCountInString(input.Title) > 255 || utf8.RuneCountInString(input.Venue) > 255 || strings.ContainsRune(input.Title+input.Venue, 0) {
+		return fmt.Errorf("invalid title or venue")
+	}
+	if input.GuestCount > 2147483647 {
+		return fmt.Errorf("guest count too large")
+	}
 	if input.Title == "" {
 		return fmt.Errorf("title is required")
 	}
@@ -52,7 +59,7 @@ func (s *Service) validateCreateInput(input *CreateInput) error {
 	if input.EventDate == "" {
 		return fmt.Errorf("event_date is required")
 	}
-	if _, err := time.Parse("2006-01-02", input.EventDate); err != nil {
+	if d, err := time.Parse("2006-01-02", input.EventDate); err != nil || d.Year() < 1900 || d.Year() > 2100 {
 		return fmt.Errorf("event_date must be a valid date in YYYY-MM-DD format")
 	}
 

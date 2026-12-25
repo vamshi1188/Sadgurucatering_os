@@ -7,10 +7,7 @@ import '../models/profitability.dart';
 import 'profitability_metric_card.dart';
 
 class ProfitabilitySummary extends StatelessWidget {
-  const ProfitabilitySummary({
-    required this.profitability,
-    super.key,
-  });
+  const ProfitabilitySummary({required this.profitability, super.key});
 
   final Profitability profitability;
 

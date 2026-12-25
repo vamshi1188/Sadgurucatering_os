@@ -3,125 +3,176 @@ import 'package:flutter/foundation.dart';
 import '../../../core/errors/app_error.dart';
 import '../../../core/errors/error_handler.dart';
 import '../../../core/network/api_exception.dart';
+import '../models/analytics.dart';
+import '../models/dashboard_date_range.dart';
 import '../models/dashboard_period.dart';
-import '../models/dashboard_summary.dart';
+import '../models/schedule.dart';
 import '../services/dashboard_date_range_service.dart';
 import '../services/dashboard_service.dart';
 
-class DashboardController extends ChangeNotifier {
-  DashboardController(
-    this._service, {
-    DashboardDateRangeService? dateRangeService,
-  }) : _dateRangeService =
-           dateRangeService ?? const DashboardDateRangeService();
+/// A section only retains data while refreshing the *same* filter. A request
+/// started before a mutation cannot overwrite the forced read that follows it.
+class DashboardSection<T> extends ChangeNotifier {
+  int _generation = 0;
+  bool _disposed = false;
+  Future<void>? _pending;
+  Object? _key;
+  T? data;
+  AppError? error;
+  bool get loading => _pending != null;
+  bool get stale => data != null && (loading || error != null);
 
-  final DashboardService _service;
-  final DashboardDateRangeService _dateRangeService;
-
-  DashboardSummary? _todaySummary;
-  DashboardSummary? _financialSummary;
-  DashboardSummary? _eventsSummary;
-  AppError? _error;
-  bool _isLoading = false;
-
-  DashboardSummary? get todaySummary => _todaySummary;
-  DashboardSummary? get financialSummary => _financialSummary;
-  DashboardSummary? get eventsSummary => _eventsSummary;
-
-  // Kept for callers that still use the original single-summary API.
-  DashboardSummary? get summary => _todaySummary;
-  AppError? get error => _error;
-  bool get isLoading => _isLoading;
-  FinancialPeriod get financialPeriod => _financialPeriod;
-  EventPeriod get eventPeriod => _eventPeriod;
-
-  FinancialPeriod _financialPeriod = FinancialPeriod.thisMonth;
-  EventPeriod _eventPeriod = EventPeriod.thisWeek;
-
-  Future<void> load() async {
-    _isLoading = true;
-    _error = null;
+  Future<void> read(
+    Object key,
+    Future<T> Function() fetch, {
+    bool force = false,
+  }) {
+    if (_disposed) return Future.value();
+    if (!force && _pending != null && key == _key) return _pending!;
+    if (key != _key) data = null;
+    _key = key;
+    error = null;
+    final generation = ++_generation;
+    final result = Future.sync(fetch)
+        .then<void>(
+          (value) {
+            if (generation == _generation) data = value;
+          },
+          onError: (Object failure, StackTrace trace) {
+            if (generation != _generation) return;
+            error = ErrorHandler.fromApiException(
+              failure is ApiException
+                  ? failure
+                  : const ApiException(message: 'Invalid server response'),
+            );
+          },
+        )
+        .whenComplete(() {
+          if (generation == _generation) {
+            _pending = null;
+            notifyListeners();
+          }
+        });
+    _pending = result;
     notifyListeners();
-
-    try {
-      final todayRange = _dateRangeService.financialRange(
-        FinancialPeriod.today,
-      );
-      final financialRange = _dateRangeService.financialRange(_financialPeriod);
-      final eventRange = _dateRangeService.eventRange(_eventPeriod);
-
-      final results = await Future.wait([
-        _service.getSummary(from: todayRange.from, to: todayRange.to),
-        _service.getSummary(from: financialRange.from, to: financialRange.to),
-        _service.getSummary(from: eventRange.from, to: eventRange.to),
-      ]);
-
-      _todaySummary = results[0];
-      _financialSummary = results[1];
-      _eventsSummary = results[2];
-    } on ApiException catch (exception) {
-      _error = ErrorHandler.fromApiException(exception);
-    } finally {
-      _isLoading = false;
-      notifyListeners();
-    }
+    return result;
   }
 
-  Future<void> selectFinancialPeriod(FinancialPeriod period) async {
-    if (_financialPeriod == period) {
-      return;
-    }
+  @override
+  void dispose() {
+    _disposed = true;
+    _generation++;
+    data = null;
+    _pending = null;
+    super.dispose();
+  }
+}
 
-    _financialPeriod = period;
-    await _loadFinancialSummary();
+class DashboardController {
+  DashboardController(this.service, {DateTime Function()? clock})
+    : _clock = clock ?? DateTime.now;
+  final DashboardService service;
+  final DateTime Function() _clock;
+  DateTime get today => indiaToday(_clock());
+  final financial = DashboardSection<Analytics>();
+  final performance = DashboardSection<Analytics>();
+  final workforce = DashboardSection<LabourSummary>();
+  final operations = DashboardSection<Schedule>();
+  final upcoming = DashboardSection<Upcoming>();
+  ReportFilter financialFilter = monthToDate;
+  ReportFilter workforceFilter = monthToDate;
+  Basis basis = Basis.event;
+  Comparison comparison = Comparison.mom;
+
+  Future<void> load({bool force = false}) async {
+    await Future.wait([
+      loadFinancial(force: force),
+      loadPerformance(force: force),
+      loadWorkforce(force: force),
+      loadOperations(force: force),
+      loadUpcoming(force: force),
+    ]);
   }
 
-  Future<void> selectEventPeriod(EventPeriod period) async {
-    if (_eventPeriod == period) {
-      return;
-    }
+  Future<void> loadFinancial({bool force = false}) => financial.read(
+    (today, financialFilter, basis),
+    () => service.analytics(financialFilter, basis),
+    force: force,
+  );
 
-    _eventPeriod = period;
-    await _loadEventsSummary();
+  // Use a complete historical comparison when its matching prior
+  // calendar period is selected. Otherwise compare equivalent elapsed days.
+  ReportFilter get _performanceRange => switch (comparison) {
+    Comparison.wow when financialFilter.period == FinancialPeriod.lastWeek =>
+      financialFilter,
+    Comparison.mom when financialFilter.period == FinancialPeriod.lastMonth =>
+      financialFilter,
+    Comparison.wow => (period: FinancialPeriod.thisWeek, custom: null),
+    Comparison.mom => monthToDate,
+    Comparison.yoy =>
+      financialFilter.period == FinancialPeriod.allTime
+          ? monthToDate
+          : financialFilter,
+  };
+  Future<void> loadPerformance({bool force = false}) {
+    final range = _performanceRange;
+    return performance.read(
+      (today, range, basis, comparison),
+      () => service.analytics(range, basis, comparison: comparison),
+      force: force,
+    );
   }
 
-  Future<void> retry() => load();
+  Future<void> loadWorkforce({bool force = false}) => workforce.read(
+    (today, workforceFilter),
+    () => service.workforce(workforceFilter),
+    force: force,
+  );
 
-  Future<void> _loadFinancialSummary() async {
-    _isLoading = true;
-    _error = null;
-    notifyListeners();
-
-    try {
-      final range = _dateRangeService.financialRange(_financialPeriod);
-      _financialSummary = await _service.getSummary(
-        from: range.from,
-        to: range.to,
-      );
-    } on ApiException catch (exception) {
-      _error = ErrorHandler.fromApiException(exception);
-    } finally {
-      _isLoading = false;
-      notifyListeners();
-    }
+  Future<void> loadOperations({bool force = false}) {
+    final query = (
+      range: eventRange(EventPeriod.today, today),
+      status: null,
+      staff: null,
+      future: false,
+      offset: 0,
+      search: '',
+    );
+    return operations.read(query, () => service.calendar(query), force: force);
   }
 
-  Future<void> _loadEventsSummary() async {
-    _isLoading = true;
-    _error = null;
-    notifyListeners();
+  Future<void> loadUpcoming({bool force = false}) =>
+      upcoming.read(today, service.upcoming, force: force);
 
-    try {
-      final range = _dateRangeService.eventRange(_eventPeriod);
-      _eventsSummary = await _service.getSummary(
-        from: range.from,
-        to: range.to,
-      );
-    } on ApiException catch (exception) {
-      _error = ErrorHandler.fromApiException(exception);
-    } finally {
-      _isLoading = false;
-      notifyListeners();
-    }
+  Future<void> selectFinancialPeriod(ReportFilter filter) async {
+    final previous = _performanceRange;
+    financialFilter = filter;
+    await Future.wait([
+      loadFinancial(),
+      if (_performanceRange != previous) loadPerformance(),
+    ]);
+  }
+
+  Future<void> selectBasis(Basis next) async {
+    basis = next;
+    await Future.wait([loadFinancial(), loadPerformance()]);
+  }
+
+  Future<void> selectComparison(Comparison next) {
+    comparison = next;
+    return loadPerformance();
+  }
+
+  Future<void> selectWorkforcePeriod(ReportFilter filter) {
+    workforceFilter = filter;
+    return loadWorkforce();
+  }
+
+  void dispose() {
+    financial.dispose();
+    performance.dispose();
+    workforce.dispose();
+    operations.dispose();
+    upcoming.dispose();
   }
 }

@@ -9,13 +9,16 @@ import '../../../core/widgets/loading_view.dart';
 import '../../../localization/app_localizations.dart';
 import '../controllers/finance_controller.dart';
 import '../models/finance_period.dart';
+import '../../../core/network/api_client.dart';
+import '../owners/owner_screen.dart';
 import '../models/finance_report.dart';
 import '../widgets/finance_summary_cards.dart';
 
 class FinanceScreen extends StatefulWidget {
-  const FinanceScreen({required this.controller, super.key});
+  const FinanceScreen({required this.controller, this.ownerClient, super.key});
 
   final FinanceController controller;
+  final ApiClient? ownerClient;
 
   @override
   State<FinanceScreen> createState() => _FinanceScreenState();
@@ -136,6 +139,24 @@ class _FinanceScreenState extends State<FinanceScreen> {
                   ),
                 ],
               ),
+              Text(
+                l10n.dashEventBasis,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              if (widget.ownerClient case final client?)
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.account_balance_wallet_outlined),
+                    title: Text(l10n.ownerSettlements),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => OwnerScreen(api: client),
+                      ),
+                    ),
+                  ),
+                ),
               if (widget.controller.period == FinancePeriod.custom &&
                   report.from != null &&
                   report.to != null)
@@ -282,6 +303,8 @@ class _TransactionCard extends StatelessWidget {
     final category = switch (transaction.source) {
       'worker_estimate' => l10n.workEstimate,
       'worker_wage' => l10n.workWage,
+      'serving_wage' => l10n.servingWage,
+      'serving_estimate' => l10n.servingEstimate,
       _ => isIncome ? l10n.income : l10n.expenses,
     };
     final color = isIncome ? Colors.green.shade700 : AppColors.primary;
@@ -293,14 +316,19 @@ class _TransactionCard extends StatelessWidget {
           color: color,
         ),
         title: Text(transaction.description),
-        subtitle: Text(
-          '$category · '
-          '${transaction.eventTitle} · ${transaction.createdAt}',
-        ),
-        trailing: Text(
-          '₹ ${formatRupees(transaction.amount)}',
-          style: Theme.of(context).textTheme.titleSmall
-              ?.copyWith(color: color, fontWeight: FontWeight.w700),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '$category · '
+              '${transaction.eventTitle} · ${transaction.createdAt}',
+            ),
+            Text(
+              '₹ ${formatRupees(transaction.amount)}',
+              style: Theme.of(context).textTheme.titleSmall
+                  ?.copyWith(color: color, fontWeight: FontWeight.w700),
+            ),
+          ],
         ),
       ),
     );
@@ -321,9 +349,11 @@ class _MoneyLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 2),
-    child: Row(
+    child: Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      spacing: 8,
       children: [
-        Expanded(child: Text(label)),
+        Text(label),
         Text(
           '₹ ${formatRupees(value)}',
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(

@@ -10,16 +10,12 @@ class EventsPlaceholderScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
 
-    return _PlaceholderContent(
-      title: l10n.events,
-    );
+    return _PlaceholderContent(title: l10n.events);
   }
 }
 
 class _PlaceholderContent extends StatelessWidget {
-  const _PlaceholderContent({
-    required this.title,
-  });
+  const _PlaceholderContent({required this.title});
 
   final String title;
 
@@ -27,8 +23,6 @@ class _PlaceholderContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
 
-    return EmptyView(
-      message: '$title\n${l10n.noData}',
-    );
+    return EmptyView(message: '$title\n${l10n.noData}');
   }
 }

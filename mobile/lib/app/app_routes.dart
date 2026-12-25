@@ -82,6 +82,7 @@ class _AuthenticationGate extends StatelessWidget {
         }
 
         return ApplicationShellScreen(
+          key: ValueKey((state.user!.id, state.user!.isOwner)),
           onLocaleChanged: onLocaleChanged,
           authenticationController: controller,
           apiClient: apiClient,

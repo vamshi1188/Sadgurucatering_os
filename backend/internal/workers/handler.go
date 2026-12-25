@@ -46,14 +46,14 @@ func IsWorkerPath(path string) bool {
 		"/",
 	)
 
-	if parts[0] == "workers" ||
+	if parts[0] == "serving" || parts[0] == "workers" ||
 		parts[0] == "event-workers" {
 		return true
 	}
 
 	return len(parts) >= 3 &&
 		parts[0] == "events" &&
-		parts[2] == "workers"
+		(parts[2] == "workers" || parts[2] == "serving")
 }
 
 // ServeHTTP dispatches authenticated worker requests.
@@ -115,6 +115,10 @@ func (h *Handler) ServeHTTP(
 		"/",
 	)
 
+	if parts[0] == "serving" || (parts[0] == "events" && parts[2] == "serving") {
+		h.handleServing(w, r, parts, userID, role == "owner")
+		return
+	}
 	switch parts[0] {
 	case "workers":
 		h.handleWorkers(w, r, parts)
@@ -123,7 +127,7 @@ func (h *Handler) ServeHTTP(
 		h.handleEventWorkers(w, r, parts)
 
 	case "event-workers":
-		h.handleAssignments(w, r, parts, userID)
+		h.handleAssignments(w, r, parts, userID, role == "owner")
 
 	default:
 		writeWorkerNotFound(w)
@@ -249,7 +253,7 @@ func writeWorkerError(
 			appErrors.InvalidRequest(err.Error()),
 		)
 
-	case errors.Is(err, ErrAssignmentPaid), errors.Is(err, ErrDuplicateAssignment),
+	case errors.Is(err, errGroupChanged), errors.Is(err, ErrAssignmentLocked), errors.Is(err, ErrDuplicateAssignment),
 		errors.Is(err, ErrInactiveWorker),
 		errors.Is(err, ErrWageNotConfirmed),
 		errors.Is(err, ErrOverpayment),
@@ -574,7 +578,7 @@ func (h *Handler) handleAssignments(
 	w http.ResponseWriter,
 	r *http.Request,
 	parts []string,
-	userID int64,
+	userID int64, owner bool,
 ) {
 	if len(parts) < 2 {
 		writeWorkerNotFound(w)
@@ -619,6 +623,11 @@ func (h *Handler) handleAssignments(
 				assignmentID,
 			)
 
+			if !owner {
+				for i := range payments {
+					payments[i].Payer = nil
+				}
+			}
 			writeWorkerResult(
 				w, http.StatusOK, payments, err,
 			)

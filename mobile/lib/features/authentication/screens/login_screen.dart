@@ -69,7 +69,11 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
-    if (widget.controller.state.isAuthenticated) {
+    // The home authentication gate already replaces the login UI.
+    // Creating another home route can register a second owner shell,
+    // leaving transaction recovery attached to a disposed instance.
+    if (widget.controller.state.isAuthenticated &&
+        ModalRoute.of(context)?.settings.name != '/') {
       Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
     }
   }

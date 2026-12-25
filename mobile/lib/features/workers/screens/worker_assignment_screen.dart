@@ -308,7 +308,10 @@ class _WorkerAssignmentScreenState extends State<WorkerAssignmentScreen> {
                           AppLocalizations.of(context)!.workConfirmHint,
                         ),
                         value: _confirmWages,
-                        onChanged: enabled && !_hasPayments
+                        onChanged:
+                            enabled &&
+                                !_hasPayments &&
+                                widget.assignment?.isWageConfirmed != true
                             ? _toggleConfirmation
                             : null,
                       ),

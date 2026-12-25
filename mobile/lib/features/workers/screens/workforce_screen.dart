@@ -14,6 +14,7 @@ import '../models/worker.dart';
 import '../models/workforce_report.dart';
 import '../services/worker_service_contract.dart';
 import '../widgets/workforce_cards.dart';
+import '../widgets/serving_reports.dart';
 import '../widgets/payment_recovery_notice.dart';
 import '../widgets/workforce_display.dart';
 import 'worker_directory_screen.dart';
@@ -44,6 +45,8 @@ class _WorkforceScreenState extends State<WorkforceScreen> {
   final _search = TextEditingController();
   Timer? _timer;
   bool _opening = false;
+  WorkforceCategory category = WorkforceCategory.regular;
+  bool get regular => category == WorkforceCategory.regular;
 
   @override
   void initState() {
@@ -243,14 +246,15 @@ class _WorkforceScreenState extends State<WorkforceScreen> {
                     title: Text(l.workMore),
                     children: [
                       for (final p in names.keys.skip(5)) periodOption(p),
-                      for (final option in _filters(l))
-                        Padding(
-                          padding: const EdgeInsets.only(top: 14),
-                          child: option,
-                        ),
+                      if (regular)
+                        for (final option in _filters(l))
+                          Padding(
+                            padding: const EdgeInsets.only(top: 14),
+                            child: option,
+                          ),
                     ],
                   ),
-                  if (!profile)
+                  if (!profile && regular)
                     ExpansionTile(
                       title: Text(l.workReports),
                       children: [
@@ -547,7 +551,7 @@ class _WorkforceScreenState extends State<WorkforceScreen> {
                     builder: (context, _) => _filterButton(l),
                   ),
                 ),
-                if (owner)
+                if (owner && regular)
                   IconButton.filledTonal(
                     tooltip: l.addWorker,
                     onPressed: () => _form(),
@@ -556,7 +560,50 @@ class _WorkforceScreenState extends State<WorkforceScreen> {
               ],
             ),
           ),
-          Expanded(child: content),
+          if (widget.workers.serving != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: ReportSelect(
+                l.servingCategory,
+                category,
+                {
+                  WorkforceCategory.combined: l.servingCombined,
+                  WorkforceCategory.regular: l.servingRegular,
+                  WorkforceCategory.serving: l.servingStaff,
+                },
+                (next) {
+                  if (next == category) return;
+                  _timer?.cancel();
+                  setState(() => category = next);
+                  if (regular) c.refresh();
+                },
+              ),
+            ),
+          Expanded(
+            child: regular
+                ? content
+                : ListenableBuilder(
+                    listenable: c,
+                    builder: (_, _) => ServingReports(
+                      key: ValueKey(category),
+                      service: widget.workers.serving!,
+                      revision: c.revision,
+                      // Dashboard defaults to elapsed periods. Request the same full
+                      // calendar window as the regular and serving staff reports.
+                      range:
+                          category == WorkforceCategory.combined &&
+                              c.summary?.from != null
+                          ? (
+                              period: WorkPeriod.custom,
+                              from: c.summary!.from,
+                              to: c.summary!.to,
+                            )
+                          : c.range,
+                      combined: category == WorkforceCategory.combined,
+                      openEvent: _workspace,
+                    ),
+                  ),
+          ),
         ],
       );
     }

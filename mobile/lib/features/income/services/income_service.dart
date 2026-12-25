@@ -1,3 +1,5 @@
+import 'package:uuid/uuid.dart';
+
 import '../../../core/network/api_client.dart';
 import '../models/income.dart';
 import 'income_service_contract.dart';
@@ -23,10 +25,15 @@ class IncomeService implements IncomeServiceContract {
     required int eventId,
     required String description,
     required String amount,
+    String? requestId,
   }) async {
     final response = await _apiClient.post<Income>(
       '/events/$eventId/income',
-      data: {'description': description, 'amount': amount},
+      data: {
+        'description': description,
+        'amount': amount,
+        'request_id': requestId ?? const Uuid().v4(),
+      },
       parser: (data) => Income.fromJson(Map<String, dynamic>.from(data as Map)),
     );
 

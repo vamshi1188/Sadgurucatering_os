@@ -16,6 +16,16 @@ class IncomeController extends ChangeNotifier {
   String _totalIncome = '0.00';
   AppError? _error;
   bool _isLoading = false;
+  int _request = 0;
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _request++;
+    super.dispose();
+  }
+
   bool _isMutating = false;
 
   List<Income> get incomes => List.unmodifiable(_incomes);
@@ -25,18 +35,24 @@ class IncomeController extends ChangeNotifier {
   bool get isMutating => _isMutating;
 
   Future<void> load() async {
+    if (_disposed) return;
+    final request = ++_request;
     _isLoading = true;
     _error = null;
     notifyListeners();
 
     try {
       final financials = await service.getIncome(eventId);
-      _applyFinancials(financials);
+      if (request == _request) _applyFinancials(financials);
     } on ApiException catch (exception) {
-      _error = ErrorHandler.fromApiException(exception);
+      if (request == _request) {
+        _error = ErrorHandler.fromApiException(exception);
+      }
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (request == _request) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -45,28 +61,30 @@ class IncomeController extends ChangeNotifier {
   Future<bool> createIncome({
     required String description,
     required String amount,
+    String? requestId,
   }) {
     return _runMutation(() async {
       await service.createIncome(
         eventId: eventId,
         description: description,
         amount: amount,
+        requestId: requestId,
       );
-      await _reloadAfterMutation();
+      await load();
     });
   }
 
   Future<bool> deleteIncome(int incomeId) {
     return _runMutation(() async {
       await service.deleteIncome(eventId: eventId, incomeId: incomeId);
-      await _reloadAfterMutation();
+      await load();
     });
   }
 
   Future<void> retry() => load();
 
   void clearError() {
-    if (_error == null) {
+    if (_disposed || _error == null) {
       return;
     }
 
@@ -79,12 +97,12 @@ class IncomeController extends ChangeNotifier {
     _totalIncome = financials.totalIncome;
   }
 
-  Future<void> _reloadAfterMutation() async {
-    final financials = await service.getIncome(eventId);
-    _applyFinancials(financials);
-  }
-
+  // The POST has already succeeded if only the subsequent read fails.
+  // Keep that error on the list instead of inviting a duplicate submission.
   Future<bool> _runMutation(Future<void> Function() mutation) async {
+    if (_disposed || _isMutating) return false;
+    _request++;
+    _isLoading = false;
     _isMutating = true;
     _error = null;
     notifyListeners();
@@ -97,7 +115,7 @@ class IncomeController extends ChangeNotifier {
       return false;
     } finally {
       _isMutating = false;
-      notifyListeners();
+      if (!_disposed) notifyListeners();
     }
   }
 }

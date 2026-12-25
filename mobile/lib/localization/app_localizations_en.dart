@@ -955,4 +955,420 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get workCost => 'Wage cost incl. estimates';
+
+  @override
+  String get dashYesterday => 'Yesterday';
+
+  @override
+  String get dashFY => 'Financial year';
+
+  @override
+  String get dashNextMonth => 'Next month';
+
+  @override
+  String get dashNext7 => 'Next 7 days';
+
+  @override
+  String get dashNext15 => 'Next 15 days';
+
+  @override
+  String get dashNext30 => 'Next 30 days';
+
+  @override
+  String get dashEventBasis => 'By event date';
+
+  @override
+  String get dashTransactionBasis => 'By transaction date';
+
+  @override
+  String get dashActivity => 'Financial activity';
+
+  @override
+  String get dashActivityNote =>
+      'Income by entry date, manual expenses by expense date and wages by payment date.';
+
+  @override
+  String get dashActivityCosts => 'Expenses and wages paid';
+
+  @override
+  String get dashDifference => 'Difference';
+
+  @override
+  String get dashEventProfit => 'Event profit';
+
+  @override
+  String get dashRecorded => 'Recorded income';
+
+  @override
+  String get dashCosts => 'Event expenses';
+
+  @override
+  String get dashMargin => 'Profit margin';
+
+  @override
+  String get dashPrevious => 'Previous';
+
+  @override
+  String get dashCurrent => 'Current';
+
+  @override
+  String get dashDelta => 'Change';
+
+  @override
+  String get dashAnalytics => 'Financial analytics';
+
+  @override
+  String get dashTrends => 'Historical trends';
+
+  @override
+  String get dashDetails => 'Show details';
+
+  @override
+  String get dashHide => 'Hide details';
+
+  @override
+  String get dashComparison => 'Performance comparison';
+
+  @override
+  String get dashWow => 'Week over week';
+
+  @override
+  String get dashMom => 'Month over month';
+
+  @override
+  String get dashYoy => 'Year over year';
+
+  @override
+  String get dashBaseNote =>
+      'Percentage change is unavailable when the previous value is zero or negative.';
+
+  @override
+  String get dashNewEvent => 'New Event';
+
+  @override
+  String get dashPayWorker => 'Pay Worker';
+
+  @override
+  String get dashSelect => 'Choose an event';
+
+  @override
+  String get dashSearch => 'Search by event or venue';
+
+  @override
+  String get dashActions => 'Quick actions';
+
+  @override
+  String get dashToday => 'Today’s operations';
+
+  @override
+  String get dashSchedule => 'Today’s schedule';
+
+  @override
+  String get dashRegular => 'Regular assignments';
+
+  @override
+  String get dashServing => 'Serving staff assignments';
+
+  @override
+  String get dashUnique => 'Regular workers assigned';
+
+  @override
+  String get dashAssigned => 'With staff';
+
+  @override
+  String get dashUnassigned => 'Without staff';
+
+  @override
+  String get dashRepeat => 'Regular workers on multiple events today';
+
+  @override
+  String get dashWorkforce => 'Workforce overview';
+
+  @override
+  String get dashOpenWorkers => 'Manage workforce';
+
+  @override
+  String get dashActive => 'Active registered workers';
+
+  @override
+  String get dashRegularWages => 'Regular worker wages';
+
+  @override
+  String get dashServingWages => 'Serving staff wages';
+
+  @override
+  String get dashCost => 'Combined labour cost';
+
+  @override
+  String get dashConfirmed => 'Confirmed wages';
+
+  @override
+  String get dashEstimated => 'Estimated wages';
+
+  @override
+  String get dashSettled => 'Confirmed wages settled';
+
+  @override
+  String get dashOpenCalendar => 'Open calendar';
+
+  @override
+  String get dashCalendar => 'Event calendar';
+
+  @override
+  String get dashList => 'List';
+
+  @override
+  String get dashMonth => 'Calendar';
+
+  @override
+  String get dashStaff => 'Staffing';
+
+  @override
+  String get dashAnyStaff => 'All staffing levels';
+
+  @override
+  String get dashAnyStatus => 'All statuses';
+
+  @override
+  String get dashOnlyFuture => 'Exclude past and completed events';
+
+  @override
+  String get dashAllEvents => 'See all events';
+
+  @override
+  String get dashMaxDays => 'Select up to 366 days.';
+
+  @override
+  String get dashRefreshing => 'Refreshing saved figures…';
+
+  @override
+  String get servingStaff => 'Serving staff';
+
+  @override
+  String get servingWage => 'Serving staff wage';
+
+  @override
+  String get servingEstimate => 'Estimated serving staff wages';
+
+  @override
+  String get paymentPayer => 'Paid by';
+
+  @override
+  String get personalMe => 'Me';
+
+  @override
+  String get personalDad => 'Dad';
+
+  @override
+  String get servingBusiness => 'Business funds';
+
+  @override
+  String get servingSelect => 'Select who paid';
+
+  @override
+  String get servingRate => 'Wage per person';
+
+  @override
+  String get servingAverage => 'Average wage per assignment';
+
+  @override
+  String get servingCount => 'Staff count';
+
+  @override
+  String get servingRange => 'Enter 1 to 1,00,000';
+
+  @override
+  String get servingAdd => 'Add serving staff';
+
+  @override
+  String get servingEdit => 'Edit group';
+
+  @override
+  String get servingLock =>
+      'Confirm these wages earned by the group? The count and rate will be locked.';
+
+  @override
+  String get servingChanged =>
+      'The group changed. Refresh and check the latest details.';
+
+  @override
+  String get servingCombined => 'Combined workforce';
+
+  @override
+  String get servingRegular => 'Regular workers';
+
+  @override
+  String get servingAllocated => 'Paid against these wages';
+
+  @override
+  String get servingScope =>
+      'Totals use event dates and include estimates. Headcounts count each assignment, including repeat work.';
+
+  @override
+  String get servingRank => 'Rank events by';
+
+  @override
+  String get servingExpense => 'Total wages';
+
+  @override
+  String get servingTrend => 'Wage trends';
+
+  @override
+  String get servingOutstanding => 'Confirmed wages due';
+
+  @override
+  String get servingCategory => 'Workforce category';
+
+  @override
+  String get ownerSettlements => 'Owner settlements';
+
+  @override
+  String get ownerContributions => 'Personal contributions';
+
+  @override
+  String get ownerStatementUnavailable =>
+      'Personal contributions are unavailable. Expense records remain visible. Retry before identifying payers or deleting expenses.';
+
+  @override
+  String get ownerCombined => 'Both owners';
+
+  @override
+  String get ownerManual => 'Manual expenses';
+
+  @override
+  String get ownerFunded => 'Personally funded wage payments';
+
+  @override
+  String get ownerUnknown => 'Unclassified expenses';
+
+  @override
+  String get ownerClassify => 'Identify payer';
+
+  @override
+  String get ownerConfirm => 'Confirm payer. This cannot be changed later.';
+
+  @override
+  String get ownerDate => 'Expense date';
+
+  @override
+  String get ownerOpening => 'Opening outstanding';
+
+  @override
+  String get ownerSpent => 'Personal expenditure';
+
+  @override
+  String get ownerReceived => 'Reimbursed (net)';
+
+  @override
+  String get ownerClosing => 'Closing outstanding';
+
+  @override
+  String get ownerCurrent => 'Currently outstanding · all time';
+
+  @override
+  String get ownerPending => 'Pending reimbursement';
+
+  @override
+  String get ownerPaid => 'Reimbursed';
+
+  @override
+  String get ownerBalance => 'Remaining';
+
+  @override
+  String get ownerFY => 'Financial year';
+
+  @override
+  String get ownerActivity => 'Statement';
+
+  @override
+  String get ownerHistory => 'Reimbursement history';
+
+  @override
+  String get ownerRecord => 'Record reimbursement';
+
+  @override
+  String get ownerCarry =>
+      'Unsettled claims through the end date, including earlier balances. Oldest claims are paid first.';
+
+  @override
+  String get ownerSelect => 'Select claims';
+
+  @override
+  String get ownerAll => 'Select all';
+
+  @override
+  String get ownerClear => 'Clear selection';
+
+  @override
+  String get ownerReversal => 'Reversal';
+
+  @override
+  String get ownerReverse => 'Reverse full settlement';
+
+  @override
+  String get ownerReason => 'Reason for correction';
+
+  @override
+  String get ownerReverseHint =>
+      'This reverses every allocation of this payment. The original stays in the statement.';
+
+  @override
+  String get ownerReversed => 'Reversed';
+
+  @override
+  String get ownerExport => 'Share statement';
+
+  @override
+  String get ownerDateEstimate => 'Using entry date';
+
+  @override
+  String get ownerConflict =>
+      'The balance changed or the date is too early. Refresh and review the statement.';
+
+  @override
+  String get ownerPageLimit => 'Select up to 1,000 claims at a time.';
+
+  @override
+  String get ownerSelectPayer => 'Select who paid';
+
+  @override
+  String get ownerClassifiedBy => 'Classified by user';
+
+  @override
+  String get ownerNoTransfer =>
+      'Record only reimbursements already made. This does not transfer funds.';
+
+  @override
+  String get ownerFullAmount => 'Total reimbursement';
+
+  @override
+  String get ownerClaim => 'Claim';
+
+  @override
+  String get ownerReference => 'Reference / reason';
+
+  @override
+  String get ownerReview =>
+      'Check the payer, amount, method and date before saving.';
+
+  @override
+  String get dashRepeatFilter => 'Same-day repeat assignments';
+
+  @override
+  String get servingLockedWorker =>
+      'A confirmed or paid assignment cannot be removed or returned to an estimate.';
+
+  @override
+  String get incomeRetryNotice =>
+      'The result is unconfirmed. Retry without changing the details. If you leave, check recorded income before entering this payment again.';
+
+  @override
+  String get financeRecoveryTitle => 'Review unfinished financial record';
+
+  @override
+  String get financeRecoveryHint =>
+      'A financial record may already be saved. Open Finance to review and retry only the original record. Do not enter it again. If retry keeps failing, verify the records with the administrator.';
+
+  @override
+  String get financeRecoverySuccess => 'Original financial record confirmed.';
 }

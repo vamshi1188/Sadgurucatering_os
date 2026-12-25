@@ -1,133 +1,128 @@
-import 'dart:convert';
-import 'dart:io';
+import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sadguru_catering/core/errors/app_error.dart';
-import 'package:sadguru_catering/core/network/api_client.dart';
+import 'package:sadguru_catering/core/network/api_exception.dart';
 import 'package:sadguru_catering/features/dashboard/controllers/dashboard_controller.dart';
+import 'package:sadguru_catering/features/dashboard/models/analytics.dart';
 import 'package:sadguru_catering/features/dashboard/models/dashboard_period.dart';
 import 'package:sadguru_catering/features/dashboard/services/dashboard_service.dart';
-import 'package:sadguru_catering/features/dashboard/models/dashboard_date_range.dart';
-import 'package:sadguru_catering/features/dashboard/services/dashboard_date_range_service.dart';
+
+import '../../support/test_api_client.dart';
 
 void main() {
-  late HttpServer server;
-  late String baseUrl;
-  final requestedRanges = <String>[];
-  var shouldFail = false;
-
-  setUp(() async {
-    server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    server.listen((request) async {
-      requestedRanges.add(
-        '${request.uri.queryParameters['from']}:${request.uri.queryParameters['to']}',
-      );
-      if (shouldFail) {
-        request.response.statusCode = HttpStatus.internalServerError;
-        request.response.headers.contentType = ContentType.json;
-        request.response.write(
-          '{"error":{"code":"SERVER_ERROR","message":"Temporary failure"}}',
-        );
-      } else {
-        request.response.statusCode = HttpStatus.ok;
-        request.response.headers.contentType = ContentType.json;
-        request.response.write(
-          jsonEncode({
-            'data': {
-              'from': '2026-01-01',
-              'to': '2026-01-31',
-              'event_count': 0,
-              'upcoming_count': 0,
-              'running_count': 0,
-              'completed_count': 0,
-              'total_income': '0',
-              'total_expenses': '0',
-              'profit': '0',
-              'events': [],
-            },
-          }),
-        );
-      }
-      await request.response.close();
-    });
-    baseUrl = 'http://${server.address.host}:${server.port}';
-    requestedRanges.clear();
-  });
-
-  tearDown(() => server.close(force: true));
-
-  DashboardController createController() {
-    final fixedNow = DateTime(2026, 9, 11);
-
-    return DashboardController(
-      DashboardService(ApiClient(baseUrl: baseUrl)),
-      dateRangeService: _FixedDashboardDateRangeService(fixedNow),
+  test('loads independently, serializes date filters and refreshes only affected sections', () async {
+    final calls = <RequestOptions>[];
+    final controller = DashboardController(
+      DashboardService(
+        createTestApiClient(includeTestEvent: true, onRequest: calls.add),
+      ),
+      clock: () => DateTime.utc(2026, 12, 31, 18, 30),
     );
-  }
-
-  test('loads a dashboard summary', () async {
-    final controller = createController();
-
-    await controller.load();
-
-    expect(controller.summary, isNotNull);
-    expect(controller.summary!.eventCount, 0);
-    expect(controller.error, isNull);
-    expect(controller.isLoading, isFalse);
-    controller.dispose();
+    addTearDown(controller.dispose);
+    await Future.wait([controller.load(), controller.load()]);
+    expect(calls, hasLength(5));
+    expect(controller.operations.data!.total, 1);
+    expect(controller.operations.data!.events.single.serving, 9);
+    expect(controller.workforce.data!.allocated.formatted, '₹3,200.00');
+    expect(
+      controller.financial.data!.current.amounts[Metric.profit]!.formatted,
+      '₹42,800.00',
+    );
+    expect(
+      controller.performance.data!.change!.percentages[Metric.profit],
+      isNull,
+    );
+    expect(
+      calls
+          .singleWhere((r) => r.path.endsWith('/calendar'))
+          .queryParameters['from'],
+      '2027-01-01',
+    );
+    expect(
+      calls.where((r) => r.queryParameters['period'] == 'this_month'),
+      hasLength(3),
+    );
+    calls.clear();
+    await controller.selectFinancialPeriod((
+      period: FinancialPeriod.custom,
+      custom: (from: '2026-12-01', to: '2026-12-24'),
+    ));
+    expect(calls.single.queryParameters, {
+      'basis': 'event',
+      'period': 'custom',
+      'from': '2026-12-01',
+      'to': '2026-12-24',
+    });
+    await controller.selectComparison(Comparison.yoy);
+    expect(calls.last.queryParameters['compare'], 'yoy');
+    await controller.selectBasis(Basis.transaction);
+    expect(
+      calls.where((q) => q.queryParameters['basis'] == 'transaction'),
+      hasLength(2),
+    );
+    await controller.selectComparison(Comparison.wow);
+    expect(calls.last.queryParameters, {
+      'basis': 'transaction',
+      'compare': 'wow',
+      'period': 'this_week',
+    });
+    await controller.selectWorkforcePeriod((
+      period: FinancialPeriod.financialYear,
+      custom: null,
+    ));
+    expect(calls.last.queryParameters, {'period': 'financial_year'});
   });
 
-  test('maps API failures to retryable AppError and retry reloads', () async {
-    shouldFail = true;
-    final controller = createController();
-
-    await controller.load();
-
-    expect(controller.summary, isNull);
-    expect(controller.error!.type, AppErrorType.server);
-    expect(controller.error!.retryable, isTrue);
-
-    shouldFail = false;
-    await controller.retry();
-
-    expect(controller.summary, isNotNull);
-    expect(controller.error, isNull);
-    controller.dispose();
+  test('section retries failed reads, retains stale values only for identical filters', () async {
+    final section = DashboardSection<int>();
+    addTearDown(section.dispose);
+    Future<int> fail() async =>
+        throw const ApiException(message: 'server', statusCode: 500);
+    await section.read(1, fail);
+    expect(section.data, isNull);
+    expect(section.error!.type, AppErrorType.server);
+    expect(section.error!.retryable, isTrue);
+    await section.read(1, () async => 11);
+    expect(section.data, 11);
+    expect(section.error, isNull);
+    await section.read(1, fail);
+    expect(section.stale, isTrue);
+    expect(section.data, 11);
+    await section.read(2, fail);
+    expect(section.data, isNull);
   });
-
+  test('rapid filters, post-mutation read and disposal cannot resurrect stale data', () async {
+    final section = DashboardSection<int>();
+    final pending = Completer<int>();
+    final first = section.read('a', () => pending.future);
+    await section.read('b', () async => 2);
+    pending.complete(1);
+    await first;
+    expect(section.data, 2);
+    final slow = Completer<int>();
+    final refresh = section.read('b', () => slow.future);
+    expect(section.stale, isTrue);
+    await section.read('b', () async => 4, force: true);
+    slow.complete(3);
+    await refresh;
+    expect(section.data, 4);
+    final last = section.read('b', () async => 5);
+    section.dispose();
+    await last;
+    expect(section.data, isNull);
+  });
   test(
-    'financial and event period selection reloads only its own summary',
-    () async {
-      final controller = createController();
-
-      await controller.load();
-      requestedRanges.clear();
-
-      await controller.selectFinancialPeriod(FinancialPeriod.today);
-
-      expect(requestedRanges, ['2026-09-11:2026-09-11']);
-
-      requestedRanges.clear();
-      await controller.selectEventPeriod(EventPeriod.tomorrow);
-
-      expect(requestedRanges, ['2026-09-12:2026-09-12']);
-      controller.dispose();
+    'currency groups exactly in Indian format with large and negative values',
+    () {
+      expect(
+        Money('-1234567890123456789.10').formatted,
+        '−₹12,34,56,78,90,12,34,56,789.10',
+      );
+      expect(Money('0.1').signed, '+₹0.10');
+      expect(Money('0').signed, '₹0.00');
+      expect(() => Money('1.345'), throwsFormatException);
     },
   );
-}
-
-class _FixedDashboardDateRangeService extends DashboardDateRangeService {
-  const _FixedDashboardDateRangeService(this.now);
-
-  final DateTime now;
-
-  @override
-  DashboardDateRange financialRange(FinancialPeriod period, {DateTime? now}) {
-    return super.financialRange(period, now: this.now);
-  }
-
-  @override
-  DashboardDateRange eventRange(EventPeriod period, {DateTime? now}) {
-    return super.eventRange(period, now: this.now);
-  }
 }

@@ -31,6 +31,8 @@ class PaymentRecoveryNotice extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(l.workRecoveryHint),
+            if (intent.serving) Text(l.servingStaff),
+            if (intent.payer case final payer?) Text(fundingLabel(l, payer)),
             const SizedBox(height: 12),
             Text(
               l.workIntent(

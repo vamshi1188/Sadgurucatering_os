@@ -47,7 +47,8 @@ class Event {
     return Event(
       id: (json['id'] as num).toInt(),
       title: json['title'] as String,
-      eventDate: json['event_date'] as String,
+      // Older API builds serialize PostgreSQL DATE as midnight UTC.
+      eventDate: (json['event_date'] as String).split('T').first,
       venue: json['venue'] as String,
       guestCount: (json['guest_count'] as num).toInt(),
       status: EventStatus.fromValue(json['status'] as String),

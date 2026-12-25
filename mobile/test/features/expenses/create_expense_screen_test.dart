@@ -8,14 +8,17 @@ import 'package:sadguru_catering/localization/app_localizations.dart';
 
 class _FakeExpenseService implements ExpenseServiceContract {
   int createCount = 0;
+  String? paidBy;
 
   @override
   Future<Expense> createExpense({
     required int eventId,
     required String description,
     required String amount,
+    required ExpensePayment payment,
   }) async {
     createCount++;
+    paidBy = payment.payer;
     return Expense(
       id: 1,
       eventId: eventId,
@@ -48,10 +51,12 @@ void main() {
     final service = _FakeExpenseService();
     final controller = ExpenseController(eventId: 1, service: service);
     await tester.pumpWidget(_app(controller));
+    await tester.ensureVisible(find.text('Save'));
     await tester.tap(find.text('Save'));
     await tester.pump();
     expect(find.text('Enter a description'), findsOneWidget);
     expect(find.text('Enter a valid amount'), findsOneWidget);
+    expect(find.text('Select who paid'), findsOneWidget);
     expect(service.createCount, 0);
   });
 
@@ -67,8 +72,19 @@ void main() {
       find.widgetWithText(TextFormField, 'Amount'),
       '100.00',
     );
+    await tester.ensureVisible(find.text('Save'));
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(service.createCount, 0);
+    expect(find.text('Business'), findsNothing);
+    await tester.tap(find.text('Me'));
+    await tester.pump();
+    await tester.tap(find.text('Dad'));
+    await tester.pump();
+    await tester.ensureVisible(find.text('Save'));
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(service.createCount, 1);
+    expect(service.paidBy, 'dad');
   });
 }

@@ -2,10 +2,12 @@ package finance
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
 
+	"github.com/vamshi1188/Sadgurucatering_os/backend/internal/auth"
 	appErrors "github.com/vamshi1188/Sadgurucatering_os/backend/internal/errors"
 	"github.com/vamshi1188/Sadgurucatering_os/backend/internal/response"
 )
@@ -19,8 +21,9 @@ func NewHandler(service *Service) *Handler {
 }
 
 type entryRequest struct {
-	Description string `json:"description"`
-	Amount      string `json:"amount"`
+	Description string  `json:"description"`
+	Amount      string  `json:"amount"`
+	RequestID   *string `json:"request_id"`
 }
 
 func eventIDFromPath(path string, suffix string) (int64, bool) {
@@ -96,18 +99,32 @@ func (h *Handler) AddIncome(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	entry, err := h.service.AddIncome(
-		r.Context(),
-		eventID,
-		req.Description,
-		req.Amount,
-	)
+	var entry Entry
+	var err error
+	if req.RequestID == nil {
+		entry, err = h.service.AddIncome(r.Context(), eventID, req.Description, req.Amount)
+	} else {
+		actor, role := auth.CurrentUserIdentity(r)
+		if actor <= 0 || role != "owner" {
+			response.WriteError(w, appErrors.ForbiddenError("Owner permission required"))
+			return
+		}
+		entry, err = h.service.AddIncomeOnce(r.Context(), actor, eventID, req.Description, req.Amount, *req.RequestID)
+	}
+	if errors.Is(err, ErrIncomeRequestConflict) {
+		response.WriteError(w, appErrors.ConflictError("Income request already used. Refresh recorded income before continuing."))
+		return
+	}
 	if err == ErrNotFound {
 		response.WriteError(w, appErrors.NotFoundError("Event not found"))
 		return
 	}
 	if err != nil {
-		response.WriteError(w, appErrors.InvalidRequest(err.Error()))
+		if errors.Is(err, ErrInvalidAmount) || errors.Is(err, ErrInvalidInput) {
+			response.WriteError(w, appErrors.InvalidRequest(err.Error()))
+		} else {
+			response.WriteError(w, appErrors.InternalError("Unable to record entry"))
+		}
 		return
 	}
 
@@ -142,7 +159,11 @@ func (h *Handler) AddExpense(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		response.WriteError(w, appErrors.InvalidRequest(err.Error()))
+		if errors.Is(err, ErrInvalidAmount) || errors.Is(err, ErrInvalidInput) {
+			response.WriteError(w, appErrors.InvalidRequest(err.Error()))
+		} else {
+			response.WriteError(w, appErrors.InternalError("Unable to record entry"))
+		}
 		return
 	}
 
@@ -164,6 +185,10 @@ func (h *Handler) DeleteExpense(w http.ResponseWriter, r *http.Request) {
 	err := h.service.DeleteExpense(r.Context(), eventID, entryID)
 	if err == ErrEntryNotFound {
 		response.WriteError(w, appErrors.NotFoundError("Expense not found"))
+		return
+	}
+	if appErrors.IsReferenced(err) {
+		response.WriteError(w, appErrors.ConflictError("Expense has linked financial history"))
 		return
 	}
 	if err != nil {

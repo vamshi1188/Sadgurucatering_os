@@ -284,6 +284,11 @@ class _PaymentHistoryCard extends StatelessWidget {
               '#${payment.id}',
             ),
 
+            if (payment.payer case final payer?)
+              DetailLine(
+                AppLocalizations.of(context)!.paymentPayer,
+                fundingLabel(AppLocalizations.of(context)!, payer),
+              ),
             if (payment.paymentReference != null &&
                 payment.paymentReference!.isNotEmpty)
               _detailRow(

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"unicode/utf8"
 )
 
 var (
@@ -14,7 +15,7 @@ var (
 	ErrEntryNotFound = errors.New("finance entry not found")
 	ErrInvalidAmount = errors.New("amount must be greater than zero")
 	ErrInvalidInput  = errors.New("invalid finance input")
-	amountPattern    = regexp.MustCompile(`^(?:0*[1-9]\d*)(?:\.\d{1,2})?$`)
+	amountPattern    = regexp.MustCompile(`^[0-9]{1,10}(?:\.[0-9]{1,2})?$`)
 )
 
 type Entry struct {
@@ -47,11 +48,11 @@ func validateInput(description, amount string) error {
 	description = strings.TrimSpace(description)
 	amount = strings.TrimSpace(amount)
 
-	if description == "" || len(description) > 255 {
+	if description == "" || utf8.RuneCountInString(description) > 255 || strings.ContainsRune(description, 0) {
 		return fmt.Errorf("%w: description is required", ErrInvalidInput)
 	}
 
-	if !amountPattern.MatchString(amount) {
+	if !amountPattern.MatchString(amount) || strings.Trim(amount, "0.") == "" {
 		return ErrInvalidAmount
 	}
 

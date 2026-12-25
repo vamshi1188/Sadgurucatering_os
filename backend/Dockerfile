@@ -5,10 +5,12 @@ WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 
-COPY . .
+COPY cmd ./cmd
+COPY internal ./internal
+COPY migrations ./migrations
 
-RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
-    go build -o /out/api ./cmd/api
+RUN CGO_ENABLED=0 go build -o /out/api ./cmd/api && \
+    CGO_ENABLED=0 go build -o /out/migrate ./cmd/migrate
 
 FROM alpine:3.22
 
@@ -16,7 +18,7 @@ RUN addgroup -S app && adduser -S app -G app
 
 WORKDIR /app
 
-COPY --from=builder /out/api /app/api
+COPY --from=builder /out/ /app/
 COPY --from=builder /src/migrations /app/migrations
 
 USER app

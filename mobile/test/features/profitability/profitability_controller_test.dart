@@ -35,6 +35,21 @@ void main() {
     netProfit: '749.50',
   );
 
+  test('stale profitability cannot replace a refreshed wage', () async {
+    final previous = Completer<Profitability>();
+    final service = _FakeProfitabilityService(sampleProfitability)
+      ..completer = previous;
+    final controller = ProfitabilityController(eventId: 42, service: service);
+    final read = controller.load();
+    service.completer = null;
+    await controller.refresh();
+    previous.completeError(const ApiException(message: 'Stale failure'));
+    await read;
+    expect(controller.error, isNull);
+    expect(controller.profitability, sampleProfitability);
+    controller.dispose();
+  });
+
   test('initial state is unpopulated', () {
     final service = _FakeProfitabilityService(sampleProfitability);
     final controller = ProfitabilityController(eventId: 42, service: service);

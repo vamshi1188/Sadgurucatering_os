@@ -26,7 +26,7 @@ func (r *Repository) Summary(ctx context.Context, from, to string) (Summary, err
         FROM events e
 		LEFT JOIN (SELECT event_id, SUM(amount) AS total_income FROM event_income GROUP BY event_id) income ON income.event_id = e.id
 		LEFT JOIN (SELECT event_id, SUM(amount) AS total_expenses,
-            bool_or(source='worker_estimate') AS has_estimates FROM event_expenses_with_wages GROUP BY event_id) expenses ON expenses.event_id = e.id
+            bool_or(source IN ('worker_estimate','serving_estimate')) AS has_estimates FROM event_expenses_with_wages GROUP BY event_id) expenses ON expenses.event_id = e.id
 		WHERE e.event_date >= $1::date AND e.event_date <= $2::date
 	`, from, to).Scan(&result.EventCount, &result.UpcomingCount, &result.RunningCount, &result.CompletedCount, &result.TotalIncome, &result.TotalExpenses, &result.Profit, &result.HasEstimates)
 	if err != nil {

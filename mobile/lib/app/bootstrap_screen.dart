@@ -50,22 +50,12 @@ class BootstrapScreen extends StatelessWidget {
               const SizedBox(height: 12),
               SegmentedButton<String>(
                 segments: const [
-                  ButtonSegment<String>(
-                    value: 'en',
-                    label: Text('English'),
-                  ),
-                  ButtonSegment<String>(
-                    value: 'te',
-                    label: Text('తెలుగు'),
-                  ),
+                  ButtonSegment<String>(value: 'en', label: Text('English')),
+                  ButtonSegment<String>(value: 'te', label: Text('తెలుగు')),
                 ],
-                selected: {
-                  Localizations.localeOf(context).languageCode,
-                },
+                selected: {Localizations.localeOf(context).languageCode},
                 onSelectionChanged: (selection) {
-                  onLocaleChanged(
-                    Locale(selection.first),
-                  );
+                  onLocaleChanged(Locale(selection.first));
                 },
               ),
             ],

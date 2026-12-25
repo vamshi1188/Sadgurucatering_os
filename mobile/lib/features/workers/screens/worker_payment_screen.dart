@@ -5,18 +5,21 @@ import '../../../core/errors/app_error_localization.dart';
 import '../../../localization/app_localizations.dart';
 import '../controllers/event_worker_controller.dart';
 import '../models/worker.dart';
+import '../models/serving.dart';
 import '../widgets/workforce_display.dart';
 
 class WorkerPaymentScreen extends StatefulWidget {
   const WorkerPaymentScreen({
     required this.controller,
-    required this.assignment,
+    this.assignment,
+    this.group,
     required this.canEdit,
     super.key,
-  });
+  }) : assert((assignment == null) != (group == null));
 
   final EventWorkerController controller;
-  final EventWorker assignment;
+  final EventWorker? assignment;
+  final ServingGroup? group;
   final bool canEdit;
 
   @override
@@ -38,10 +41,15 @@ class _WorkerPaymentScreenState extends State<WorkerPaymentScreen> {
 
   EventWorkerController get controller => widget.controller;
 
-  EventWorker get assignment =>
-      controller.findAssignment(widget.assignment.id) ?? widget.assignment;
+  EventWorker? get assignment => widget.assignment == null
+      ? null
+      : controller.findAssignment(widget.assignment!.id);
+  ServingGroup? get group => widget.group == null ? null : controller.group;
+  int get target => widget.group?.id ?? widget.assignment!.id;
+  String? payer;
 
-  String get _pendingAmount => assignment.pendingAmount ?? '0.00';
+  String get _pendingAmount =>
+      group?.pending ?? assignment?.pendingAmount ?? '0.00';
 
   bool get _canSubmit =>
       widget.canEdit &&
@@ -51,8 +59,9 @@ class _WorkerPaymentScreenState extends State<WorkerPaymentScreen> {
       !controller.paymentBlocked &&
       !controller.hasPendingPayment &&
       controller.hasLoaded &&
-      controller.findAssignment(assignment.id) != null &&
-      assignment.canRecordPayment;
+      (widget.group != null
+          ? (group?.id == target && group!.payable && !controller.servingFailed)
+          : assignment?.canRecordPayment == true);
 
   @override
   void initState() {
@@ -167,9 +176,9 @@ class _WorkerPaymentScreenState extends State<WorkerPaymentScreen> {
         title: Text(AppLocalizations.of(context)!.workConfirmPayment),
         content: Text(
           l10n.workConfirmDetails(
-            assignment.workerName,
+            assignment?.workerName ?? l10n.servingStaff,
             '₹${_amountController.text.trim()}',
-            methodName(l10n, _paymentMethod),
+            '${methodName(l10n, _paymentMethod)} · ${fundingLabel(l10n, payer!)}',
             _formatDate(_paymentDate),
           ),
         ),
@@ -198,7 +207,9 @@ class _WorkerPaymentScreenState extends State<WorkerPaymentScreen> {
 
     await _executePayment(
       () => controller.recordPayment(
-        assignmentId: assignment.id,
+        assignmentId: target,
+        serving: widget.group != null,
+        payer: payer == "business" ? null : payer,
         amount: _amountController.text.trim(),
         paymentDate: _formatDate(_paymentDate),
         paymentMethod: _paymentMethod,
@@ -214,7 +225,8 @@ class _WorkerPaymentScreenState extends State<WorkerPaymentScreen> {
         _saving ||
         controller.isBusy ||
         pending == null ||
-        pending.assignmentId != assignment.id) {
+        pending.serving != (widget.group != null) ||
+        pending.assignmentId != target) {
       return;
     }
 
@@ -280,26 +292,29 @@ class _WorkerPaymentScreenState extends State<WorkerPaymentScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              assignment.workerName,
+                              assignment?.workerName ?? l10n.servingStaff,
                               style: Theme.of(context).textTheme.titleLarge,
                             ),
-                            Text(assignment.workRole),
+                            Text(
+                              assignment?.workRole ??
+                                  '${group?.headcount} × ${inr(group?.rate ?? widget.group!.rate)}',
+                            ),
 
                             const Divider(),
 
                             _amountRow(
                               AppLocalizations.of(context)!.workEarned,
-                              assignment.earnedWage,
+                              group?.cost ?? assignment?.earnedWage,
                             ),
 
                             _amountRow(
                               AppLocalizations.of(context)!.workPaidAlready,
-                              assignment.paidAmount,
+                              group?.paid ?? assignment?.paidAmount,
                             ),
 
                             _amountRow(
                               AppLocalizations.of(context)!.workBalance,
-                              assignment.pendingAmount,
+                              _pendingAmount,
                               emphasized: true,
                             ),
                           ],
@@ -340,7 +355,30 @@ class _WorkerPaymentScreenState extends State<WorkerPaymentScreen> {
                       ),
                     ),
 
+                    DropdownButtonFormField<String>(
+                      isExpanded: true,
+                      itemHeight: null,
+                      decoration: InputDecoration(
+                        labelText: l10n.paymentPayer,
+                        border: const OutlineInputBorder(),
+                      ),
+                      items: [
+                        for (final id in ['me', 'dad', 'business'])
+                          DropdownMenuItem(
+                            value: id,
+                            child: Text(fundingLabel(l10n, id)),
+                          ),
+                      ],
+                      validator: (value) =>
+                          value == null ? l10n.servingSelect : null,
+                      onChanged: enabled
+                          ? (value) => setState(() => payer = value)
+                          : null,
+                    ),
+                    const SizedBox(height: AppSpacing.medium),
                     DropdownButtonFormField<WorkerPaymentMethod>(
+                      isExpanded: true,
+                      itemHeight: null,
                       initialValue: _paymentMethod,
                       decoration: InputDecoration(
                         labelText: AppLocalizations.of(context)!.workMethod,
@@ -428,7 +466,8 @@ class _WorkerPaymentScreenState extends State<WorkerPaymentScreen> {
                                 AppLocalizations.of(context)!.workRecoveryHint,
                               ),
 
-                              if (pending.assignmentId == assignment.id)
+                              if (pending.serving == (widget.group != null) &&
+                                  pending.assignmentId == target)
                                 TextButton.icon(
                                   onPressed:
                                       widget.canEdit &&

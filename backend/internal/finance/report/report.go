@@ -63,6 +63,7 @@ type Report struct {
 }
 
 type Filter struct {
+	Basis    string
 	Period   string
 	From     string
 	To       string
@@ -87,6 +88,18 @@ func (r *Repository) Get(
 	page int,
 	pageSize int,
 ) (Report, error) {
+	return r.get(ctx, period, from, toExclusive, hasRange, page, pageSize, false)
+}
+
+func (r *Repository) get(ctx context.Context, period string, from, toExclusive time.Time, hasRange bool, page, pageSize int, eventBasis bool) (Report, error) {
+	// The original API filters by UTC entry timestamp. Mobile can opt into
+	// event-date profitability with the same row, paging and amount contracts.
+	dateFilter := func(prefix string) string {
+		if eventBasis {
+			return "event_id IN (SELECT id FROM events WHERE ($1::date IS NULL OR event_date >= $1) AND ($2::date IS NULL OR event_date < $2))"
+		}
+		return "($1::timestamptz IS NULL OR " + prefix + "created_at >= $1) AND ($2::timestamptz IS NULL OR " + prefix + "created_at < $2)"
+	}
 	tx, err := r.db.BeginTx(ctx, &sql.TxOptions{
 		Isolation: sql.LevelRepeatableRead,
 		ReadOnly:  true,
@@ -118,15 +131,13 @@ func (r *Repository) Get(
 		WITH income_total AS (
 			SELECT COALESCE(SUM(amount), 0.00) AS amount
 			FROM event_income
-			WHERE ($1::timestamptz IS NULL OR created_at >= $1)
-			  AND ($2::timestamptz IS NULL OR created_at < $2)
+			WHERE `+dateFilter("")+`
 		),
 		expenses_total AS (
 			SELECT COALESCE(SUM(amount), 0.00) AS amount,
-                COALESCE(bool_or(source='worker_estimate'),false) AS has_estimates
+                COALESCE(bool_or(source IN ('worker_estimate','serving_estimate')),false) AS has_estimates
             FROM event_expenses_with_wages
-			WHERE ($1::timestamptz IS NULL OR created_at >= $1)
-			  AND ($2::timestamptz IS NULL OR created_at < $2)
+			WHERE `+dateFilter("")+`
 		)
 		SELECT
 			income_total.amount::text,
@@ -145,15 +156,13 @@ func (r *Repository) Get(
 		WITH income AS (
 			SELECT event_id, SUM(amount) AS total_income
 			FROM event_income
-			WHERE ($1::timestamptz IS NULL OR created_at >= $1)
-			  AND ($2::timestamptz IS NULL OR created_at < $2)
+			WHERE `+dateFilter("")+`
 			GROUP BY event_id
 		),
 		expenses AS (
 			SELECT event_id, SUM(amount) AS total_expenses
 			FROM event_expenses_with_wages
-			WHERE ($1::timestamptz IS NULL OR created_at >= $1)
-			  AND ($2::timestamptz IS NULL OR created_at < $2)
+			WHERE `+dateFilter("")+`
 			GROUP BY event_id
 		)
 		SELECT
@@ -202,12 +211,10 @@ func (r *Repository) Get(
 		SELECT COUNT(*)
 		FROM (
 			SELECT id FROM event_income
-			WHERE ($1::timestamptz IS NULL OR created_at >= $1)
-			  AND ($2::timestamptz IS NULL OR created_at < $2)
+			WHERE `+dateFilter("")+`
 			UNION ALL
 			SELECT id FROM event_expenses_with_wages
-			WHERE ($1::timestamptz IS NULL OR created_at >= $1)
-			  AND ($2::timestamptz IS NULL OR created_at < $2)
+			WHERE `+dateFilter("")+`
 		) transactions
 	`, fromArg, toArg).Scan(&result.Pagination.Total); err != nil {
 		return Report{}, fmt.Errorf("count finance transactions: %w", err)
@@ -237,8 +244,7 @@ func (r *Repository) Get(
 				i.created_at, ''::text AS source
 			FROM event_income i
 			JOIN events e ON e.id = i.event_id
-			WHERE ($1::timestamptz IS NULL OR i.created_at >= $1)
-			  AND ($2::timestamptz IS NULL OR i.created_at < $2)
+			WHERE `+dateFilter("i.")+`
 			UNION ALL
 			SELECT
 				'expense'::text AS transaction_type,
@@ -250,8 +256,7 @@ func (r *Repository) Get(
 				x.created_at, x.source
 			FROM event_expenses_with_wages x
 			JOIN events e ON e.id = x.event_id
-			WHERE ($1::timestamptz IS NULL OR x.created_at >= $1)
-			  AND ($2::timestamptz IS NULL OR x.created_at < $2)
+			WHERE `+dateFilter("x.")+`
 		) all_transactions
 		ORDER BY created_at DESC, transaction_type ASC, event_id ASC, id DESC
 		LIMIT $3 OFFSET $4
@@ -309,6 +314,11 @@ func (s *Service) Get(ctx context.Context, filter Filter) (Report, error) {
 	}
 
 	now := s.now().UTC()
+	if filter.Basis == "event" {
+		now = now.In(time.FixedZone("IST", 19800))
+	} else if filter.Basis != "" {
+		return Report{}, ErrInvalidFilter
+	}
 	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
 	var from, toExclusive time.Time
 	hasRange := true
@@ -318,6 +328,9 @@ func (s *Service) Get(ctx context.Context, filter Filter) (Report, error) {
 		filter.Period = PeriodThisMonth
 		from = time.Date(today.Year(), today.Month(), 1, 0, 0, 0, 0, time.UTC)
 		toExclusive = from.AddDate(0, 1, 0)
+		if filter.Basis == "event" {
+			toExclusive = today.AddDate(0, 0, 1)
+		}
 	case PeriodToday:
 		from = today
 		toExclusive = today.AddDate(0, 0, 1)
@@ -345,14 +358,14 @@ func (s *Service) Get(ctx context.Context, filter Filter) (Report, error) {
 		return Report{}, ErrInvalidFilter
 	}
 
-	return s.repository.Get(
+	return s.repository.get(
 		ctx,
 		filter.Period,
 		from,
 		toExclusive,
 		hasRange,
 		filter.Page,
-		filter.PageSize,
+		filter.PageSize, filter.Basis == "event",
 	)
 }
 

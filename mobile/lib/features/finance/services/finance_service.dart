@@ -20,6 +20,7 @@ class FinanceService implements FinanceServiceContract {
       '/finance/summary',
       queryParameters: {
         'period': period.apiValue,
+        'basis': 'event',
         'page': page,
         'page_size': 20,
         'from': ?from,

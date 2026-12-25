@@ -1,5 +1,7 @@
 package errors
 
+import "errors"
+
 type Error struct {
 	Code    string
 	Message string
@@ -42,4 +44,11 @@ func (e *Error) PublicCode() string {
 
 func (e *Error) PublicMessage() string {
 	return e.Message
+}
+
+// IsReferenced identifies a PostgreSQL foreign-key restriction without
+// disclosing relation names or private database values to API clients.
+func IsReferenced(err error) bool {
+	var state interface{ SQLState() string }
+	return errors.As(err, &state) && state.SQLState() == "23503"
 }

@@ -1,4 +1,3 @@
-
 import '../network/api_exception.dart';
 import 'app_error.dart';
 
@@ -38,9 +37,7 @@ class ErrorHandler {
       );
     }
 
-    if (statusCode != null &&
-        statusCode >= 400 &&
-        statusCode < 500) {
+    if (statusCode != null && statusCode >= 400 && statusCode < 500) {
       return AppError(
         type: AppErrorType.validation,
         message: exception.message,

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:sadguru_catering/app/sadguru_app.dart';
 import 'package:sadguru_catering/config/app_config.dart';
 import 'package:sadguru_catering/config/environment.dart';
@@ -23,6 +24,65 @@ void main() {
   const config = AppConfig(
     environment: AppEnvironment.development,
     apiBaseUrl: 'http://127.0.0.1:1/api/v1',
+  );
+
+  testWidgets(
+    'owner login retains an active recovery session after navigation',
+    (tester) async {
+      FlutterSecureStorage.setMockInitialValues({});
+      final api = createTestApiClient(includeTestEvent: true);
+
+      await tester.pumpWidget(
+        SadguruApp(
+          config: config,
+          apiClient: api,
+          initialAuthenticationState:
+              const AuthenticationState.unauthenticated(),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      Future<void> login() async {
+        final fields = find.byType(TextFormField);
+        await tester.enterText(fields.at(0), 'admin');
+        await tester.enterText(fields.at(1), 'test-password');
+        await tester.tap(find.text('Login'));
+        await tester.pumpAndSettle();
+      }
+
+      await login();
+
+      final first = api.financeRecovery;
+      expect(first, isNotNull);
+      expect(first!.active, isTrue);
+      expect(first.ready, isTrue);
+
+      await tester.ensureVisible(find.text('Add Income'));
+      await tester.tap(find.text('Add Income'));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Wedding Reception'));
+      await tester.tap(find.text('Wedding Reception'));
+      await tester.pumpAndSettle();
+
+      expect(api.financeRecovery, same(first));
+      expect(first.active, isTrue);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.logout));
+      await tester.pumpAndSettle();
+
+      expect(first.active, isFalse);
+
+      await login();
+
+      expect(api.financeRecovery, isNot(same(first)));
+      expect(api.financeRecovery!.active, isTrue);
+      expect(api.financeRecovery!.ready, isTrue);
+    },
   );
 
   testWidgets('login requires a username and password', (tester) async {

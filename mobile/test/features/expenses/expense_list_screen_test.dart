@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sadguru_catering/core/network/api_exception.dart';
+import 'package:sadguru_catering/features/finance/owners/ledger.dart';
 import 'package:sadguru_catering/features/expenses/controllers/expense_controller.dart';
 import 'package:sadguru_catering/features/expenses/models/expense.dart';
 import 'package:sadguru_catering/features/expenses/screens/expense_list_screen.dart';
@@ -24,6 +26,7 @@ class _FakeExpenseService implements ExpenseServiceContract {
     required int eventId,
     required String description,
     required String amount,
+    required ExpensePayment payment,
   }) => throw UnimplementedError();
 
   @override
@@ -33,6 +36,19 @@ class _FakeExpenseService implements ExpenseServiceContract {
   }) async {
     deleteCount++;
     expenses = expenses.where((expense) => expense.id != expenseId).toList();
+  }
+}
+
+class _UnavailableOwnerService extends _FakeExpenseService
+    implements ExpenseOwnerStatements {
+  _UnavailableOwnerService(super.expenses);
+  @override
+  bool get owner => true;
+  int statementReads = 0;
+  @override
+  Future<OwnerStatement> getOwnerStatement(int eventId) async {
+    statementReads++;
+    throw const ApiException(message: 'Unavailable', statusCode: 503);
   }
 }
 
@@ -52,6 +68,33 @@ Expense _expense() => Expense(
 );
 
 void main() {
+  testWidgets(
+    'owner read failure leaves expenses visible and disables unsafe changes',
+    (tester) async {
+      final service = _UnavailableOwnerService([_expense()]);
+      final controller = ExpenseController(eventId: 1, service: service);
+      await tester.pumpWidget(_app(controller));
+      await tester.pumpAndSettle();
+      expect(find.text('Personal contributions'), findsOneWidget);
+      expect(
+        find.textContaining('Personal contributions are unavailable'),
+        findsOneWidget,
+      );
+      expect(find.byIcon(Icons.delete_outline), findsNothing);
+      expect(find.text('Identify payer'), findsNothing);
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      expect(service.statementReads, 2);
+      await tester.dragUntilVisible(
+        find.text('Food supplies'),
+        find.byType(ListView),
+        const Offset(0, -100),
+      );
+      expect(find.text('Food supplies'), findsOneWidget);
+      expect(find.byIcon(Icons.delete_outline), findsNothing);
+    },
+  );
+
   testWidgets(
     'assignment costs are labelled and only manual expenses can be deleted',
     (tester) async {

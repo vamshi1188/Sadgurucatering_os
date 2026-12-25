@@ -32,12 +32,23 @@ installed APK cannot be read, configure an HTTPS download URL for a published
 installable APK. Pass it at build time:
 
 ```sh
-flutter build apk --dart-define=APP_DISTRIBUTION_URL=https://example.com/downloads/sadguru-catering-os.apk
+# Replace the example hosts; configure the private approved signing key first.
+flutter build apk --release --dart-define=APP_ENV=production \
+  --dart-define=API_BASE_URL=https://api.example.com/api/v1 \
+  --dart-define=APP_DISTRIBUTION_URL=https://example.com/downloads/sadguru-catering-os.apk
 ```
 
 The configured URL is used only when sharing the installed APK is unavailable.
 Without an installed APK or a valid HTTPS distribution URL, the app displays an
 explicit localized error rather than sharing a text-only message.
+
+## Build configuration
+
+There is no implicit production API endpoint. Production requires an explicit
+HTTPS API URL and an approved private signing configuration. For USB QA,
+run `flutter build apk --debug --dart-define=APP_ENV=development --dart-define=API_BASE_URL=http://127.0.0.1:38932/api/v1`
+with the matching isolated backend and ADB reverse tunnel. See the
+[deployment guide](../docs/deployment/workforce.md) for signing and rollout.
 
 ## Technology
 

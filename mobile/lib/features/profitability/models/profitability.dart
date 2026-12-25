@@ -44,7 +44,12 @@ class Profitability {
       totalExpenses: totalExpenses,
       netProfit: profit,
       hasEstimates: (json['expenses'] as List).any(
-        (entry) => entry is Map && entry['source'] == 'worker_estimate',
+        (entry) =>
+            entry is Map &&
+            const {
+              'worker_estimate',
+              'serving_estimate',
+            }.contains(entry['source']),
       ),
     );
   }

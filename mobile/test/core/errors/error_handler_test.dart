@@ -74,9 +74,7 @@ void main() {
     });
 
     test('maps timeout errors to retryable timeout errors', () {
-      const exception = ApiException(
-        message: 'The request timed out',
-      );
+      const exception = ApiException(message: 'The request timed out');
 
       final error = ErrorHandler.fromApiException(exception);
 
@@ -96,9 +94,7 @@ void main() {
     });
 
     test('maps unknown errors to unknown', () {
-      const exception = ApiException(
-        message: 'Unexpected failure',
-      );
+      const exception = ApiException(message: 'Unexpected failure');
 
       final error = ErrorHandler.fromApiException(exception);
 
