@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'workforce_fixture.dart';
+import 'dashboard_fixture.dart';
 
 import 'package:dio/dio.dart';
 import 'package:sadguru_catering/core/network/api_client.dart';
@@ -56,7 +57,23 @@ class _DashboardResponseAdapter implements HttpClientAdapter {
 
     final String responseBody;
 
-    if (options.path.startsWith('/workers') ||
+    if (options.path.startsWith('/dashboard/') &&
+        options.path != '/dashboard/summary') {
+      responseBody = jsonEncode({
+        'data': dashboardFixture(options, includeEvent: includeTestEvent),
+      });
+    } else if (options.path == '/owners/statement') {
+      responseBody = '{"data":{"summary":{"current":"0.00","total_manual":"0.00","unclassified":"0.00","people":[]},"page":{"total":0,"rows":[]}}}';
+    } else if (options.path.endsWith('/serving')) {
+      responseBody = '{"data":{"group":null}}';
+    } else if (options.path == '/events/42/workers') {
+      final workers = workforceData(
+        RequestOptions(path: '/events/12/workers'),
+      ) as Map<String, dynamic>;
+      workers['event_id'] = 42;
+      workers['workers'][0]['event_id'] = 42;
+      responseBody = jsonEncode({'data': workers});
+    } else if (options.path.startsWith('/workers') ||
         options.path == '/events/12/workers') {
       responseBody = jsonEncode({'data': workforceData(options)});
     } else if (includeTestEvent && isEventListRequest) {

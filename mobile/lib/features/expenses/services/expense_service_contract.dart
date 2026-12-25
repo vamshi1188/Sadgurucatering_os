@@ -7,6 +7,7 @@ abstract interface class ExpenseServiceContract {
     required int eventId,
     required String description,
     required String amount,
+    required ExpensePayment payment,
   });
 
   Future<void> deleteExpense({required int eventId, required int expenseId});

@@ -16,11 +16,14 @@ class PendingWorkerPayment {
     required this.paymentMethod,
     required this.requestId,
     this.paymentReference,
+    this.serving = false,
+    this.payer,
   });
   final int assignmentId;
   final String amount, paymentDate, requestId;
   final WorkerPaymentMethod paymentMethod;
-  final String? paymentReference;
+  final String? paymentReference, payer;
+  final bool serving;
 
   String encode() => jsonEncode({
     'assignment': assignmentId,
@@ -29,6 +32,8 @@ class PendingWorkerPayment {
     'method': paymentMethod.value,
     'reference': paymentReference,
     'uuid': requestId,
+    if (serving) 'serving': true,
+    if (payer != null) 'payer': payer,
   });
 
   factory PendingWorkerPayment.decode(String raw) {
@@ -39,6 +44,8 @@ class PendingWorkerPayment {
       paymentDate: j['date'],
       paymentMethod: WorkerPaymentMethod.fromValue(j['method']),
       requestId: j['uuid'],
+      serving: j['serving'] ?? false,
+      payer: j['payer'],
       paymentReference: j['reference'],
     );
   }
@@ -51,6 +58,8 @@ class PendingWorkerPayment {
 
     return p.requestId == requestId &&
         p.eventWorkerId == assignmentId &&
+        p.serving == serving &&
+        p.payer == payer &&
         normalized(p.amount) == normalized(amount) &&
         p.paymentDate == paymentDate &&
         p.paymentMethod == paymentMethod &&
@@ -65,6 +74,8 @@ class PendingWorkerPayment {
         paymentMethod: paymentMethod,
         requestId: requestId,
         paymentReference: paymentReference,
+        payer: payer,
+        serving: serving,
       );
 }
 
@@ -133,7 +144,11 @@ class PaymentRecovery extends ChangeNotifier {
 
   Future<WorkerPayment?> _history(PendingWorkerPayment intent) async {
     _guard();
-    final payments = await service.getPayments(intent.assignmentId);
+    final payments = await service.getPayments(
+      intent.assignmentId,
+      serving: intent.serving,
+      requestId: intent.requestId,
+    );
     for (final payment in payments) {
       if (payment.requestId == intent.requestId) {
         if (!intent.matches(payment) || payment.recordedBy != userId) {

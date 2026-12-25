@@ -30,6 +30,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Side-by-side testing must preserve the installed business app and its storage.
+            applicationIdSuffix = ".dashboardqa"
+        }
         release {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.

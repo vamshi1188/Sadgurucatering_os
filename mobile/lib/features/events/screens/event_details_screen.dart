@@ -32,6 +32,7 @@ class EventWorkspaceScreen extends StatefulWidget {
     required this.controller,
     required this.eventId,
     this.canEdit = true,
+    this.startOnWorkers = false,
     this.incomeController,
     this.expenseController,
     this.profitabilityController,
@@ -42,6 +43,7 @@ class EventWorkspaceScreen extends StatefulWidget {
   final EventController controller;
   final int eventId;
   final bool canEdit;
+  final bool startOnWorkers;
   final IncomeController? incomeController;
   final ExpenseController? expenseController;
   final ProfitabilityController? profitabilityController;
@@ -234,6 +236,7 @@ class _EventWorkspaceScreenState extends State<EventWorkspaceScreen> {
   @override
   void initState() {
     super.initState();
+    _selectedModule = widget.startOnWorkers ? 4 : 0;
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) {
@@ -298,7 +301,7 @@ class _EventWorkspaceScreenState extends State<EventWorkspaceScreen> {
 
           final error = widget.controller.error;
 
-          if (widget.controller.selectedEvent == null) {
+          if (widget.controller.selectedEvent?.id != widget.eventId) {
             if (error != null) {
               return ErrorView(
                 message: localizedAppErrorMessage(l10n, error),

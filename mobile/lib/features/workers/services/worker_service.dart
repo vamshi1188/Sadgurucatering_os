@@ -1,3 +1,4 @@
+import 'serving_service.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exception.dart';
 import '../models/worker.dart';
@@ -13,6 +14,8 @@ class WorkerService implements WorkerServiceContract {
   final bool Function()? paymentSession;
 
   final ApiClient _apiClient;
+  @override
+  ServingService get serving => ServingService(_apiClient, paymentSession);
 
   /// Retrieve worker profiles with optional search
   /// and active status filtering.
@@ -179,10 +182,20 @@ class WorkerService implements WorkerServiceContract {
 
   /// Retrieve the payment history of an assignment.
   @override
-  Future<List<WorkerPayment>> getPayments(int assignmentId) async {
+  Future<List<WorkerPayment>> getPayments(
+    int assignmentId, {
+    bool serving = false,
+    String? requestId,
+  }) async {
     final response = await _apiClient.get<List<WorkerPayment>>(
-      '/event-workers/$assignmentId/payments',
-      parser: (data) => _parseList(data, WorkerPayment.fromJson),
+      serving
+          ? '/serving/$assignmentId/payments'
+          : '/event-workers/$assignmentId/payments',
+      queryParameters: serving && requestId != null
+          ? {'request_id': requestId}
+          : null,
+      parser: (data) =>
+          _parseList(serving ? data['items'] : data, WorkerPayment.fromJson),
     );
 
     return response.data;
@@ -200,9 +213,13 @@ class WorkerService implements WorkerServiceContract {
     required WorkerPaymentMethod paymentMethod,
     required String requestId,
     String? paymentReference,
+    String? payer,
+    bool serving = false,
   }) async {
     final response = await _apiClient.post<WorkerPayment>(
-      '/event-workers/$assignmentId/payments',
+      serving
+          ? '/serving/$assignmentId/payments'
+          : '/event-workers/$assignmentId/payments',
       sessionGuard: paymentSession,
       data: {
         'amount': amount.trim(),
@@ -210,6 +227,7 @@ class WorkerService implements WorkerServiceContract {
         'payment_method': paymentMethod.value,
         'payment_reference': _optionalText(paymentReference),
         'request_id': requestId.trim().toLowerCase(),
+        'payer': ?payer,
       },
       parser: (data) => _parseObject(data, WorkerPayment.fromJson),
     );

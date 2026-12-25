@@ -18,6 +18,8 @@ const _requestId = '550e8400-e29b-41d4-a716-446655440000';
 
 class _FakeWorkerService implements WorkerServiceContract {
   @override
+  Null get serving => null;
+  @override
   Future<void> removeAssignment(int id) async {
     if (summary.workers.single.id == id) {
       summary = EventWorkerSummary.empty(summary.eventId);
@@ -258,7 +260,11 @@ class _FakeWorkerService implements WorkerServiceContract {
   }
 
   @override
-  Future<List<WorkerPayment>> getPayments(int assignmentId) async {
+  Future<List<WorkerPayment>> getPayments(
+    int assignmentId, {
+    bool serving = false,
+    String? requestId,
+  }) async {
     return payments
         .where((payment) => payment.eventWorkerId == assignmentId)
         .toList();
@@ -272,6 +278,8 @@ class _FakeWorkerService implements WorkerServiceContract {
     required WorkerPaymentMethod paymentMethod,
     required String requestId,
     String? paymentReference,
+    String? payer,
+    bool serving = false,
   }) async {
     paymentRequests.add({
       'assignment_id': assignmentId,

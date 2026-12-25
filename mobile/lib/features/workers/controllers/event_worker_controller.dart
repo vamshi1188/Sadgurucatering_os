@@ -6,6 +6,7 @@ import '../../../core/errors/app_error.dart';
 import '../../../core/errors/error_handler.dart';
 import '../../../core/network/api_exception.dart';
 import '../models/worker.dart';
+import '../models/serving.dart';
 import '../services/worker_service_contract.dart';
 import 'payment_recovery.dart';
 
@@ -28,6 +29,54 @@ class EventWorkerController extends ChangeNotifier {
   final String Function() _requestIdFactory;
 
   EventWorkerSummary _summary;
+  ServingGroup? group;
+  bool servingFailed = false;
+  Future<void> _loadGroup() async {
+    final serving = service.serving;
+    if (serving == null) return;
+    try {
+      final value = await serving.group(eventId);
+      if (!_isDisposed) {
+        group = value;
+        servingFailed = false;
+      }
+    } catch (_) {
+      if (!_isDisposed) servingFailed = true;
+    }
+  }
+
+  Future<bool> saveGroup(int count, String rate) async {
+    final serving = service.serving;
+    if (serving == null ||
+        isStale ||
+        paymentBlocked ||
+        servingFailed ||
+        group?.confirmed == true) {
+      return false;
+    }
+    return await _runMutation(() async {
+          await serving.save(eventId, group, count, rate);
+          return true;
+        }) ??
+        false;
+  }
+
+  Future<bool> confirmGroup(ServingGroup current) async {
+    final serving = service.serving;
+    if (serving == null ||
+        servingFailed ||
+        isStale ||
+        paymentBlocked ||
+        group != current ||
+        current.confirmed) {
+      return false;
+    }
+    return await _runMutation(() async {
+          await serving.confirm(current);
+          return true;
+        }) ??
+        false;
+  }
 
   AppError? _error;
 
@@ -77,7 +126,10 @@ class EventWorkerController extends ChangeNotifier {
   PendingWorkerPayment? get pendingPayment {
     if (recovery == null) return _pendingPayment;
     final intent = recovery!.pending;
-    return intent != null && findAssignment(intent.assignmentId) != null
+    return intent != null &&
+            (intent.serving
+                ? group?.id == intent.assignmentId
+                : findAssignment(intent.assignmentId) != null)
         ? intent
         : null;
   }
@@ -86,6 +138,17 @@ class EventWorkerController extends ChangeNotifier {
   bool get paymentBlocked =>
       recovery != null &&
       (!recovery!.ready || recovery!.busy || recovery!.pending != null);
+
+  Future<void> _refreshWages() async {
+    late EventWorkerSummary summary;
+    await Future.wait<void>([
+      service.getEventWorkers(eventId).then((value) {
+        summary = value;
+      }),
+      _loadGroup(),
+    ]);
+    if (!_isDisposed) _applySummary(summary);
+  }
 
   /// Load the event wage summary from the backend.
   Future<void> load() async {
@@ -98,11 +161,7 @@ class EventWorkerController extends ChangeNotifier {
     _notify();
 
     try {
-      final summary = await service.getEventWorkers(eventId);
-
-      if (!_isDisposed) {
-        _applySummary(summary);
-      }
+      await _refreshWages();
     } on ApiException catch (exception) {
       if (!_isDisposed) {
         _error = ErrorHandler.fromApiException(exception);
@@ -162,6 +221,7 @@ class EventWorkerController extends ChangeNotifier {
     if (isStale ||
         paymentBlocked ||
         assignment == null ||
+        assignment.isWageConfirmed ||
         assignment.paidAmount != '0.00') {
       return false;
     }
@@ -264,6 +324,8 @@ class EventWorkerController extends ChangeNotifier {
     required String paymentDate,
     required WorkerPaymentMethod paymentMethod,
     String? paymentReference,
+    String? payer,
+    bool serving = false,
   }) async {
     if (_isDisposed ||
         isBusy ||
@@ -276,7 +338,12 @@ class EventWorkerController extends ChangeNotifier {
 
     final assignment = findAssignment(assignmentId);
 
-    if (assignment == null || !assignment.canRecordPayment) {
+    if (serving
+        ? (servingFailed ||
+              group?.id != assignmentId ||
+              !group!.payable ||
+              recovery == null)
+        : (assignment == null || !assignment.canRecordPayment)) {
       return null;
     }
 
@@ -287,6 +354,8 @@ class EventWorkerController extends ChangeNotifier {
       paymentMethod: paymentMethod,
       requestId: _requestIdFactory(),
       paymentReference: paymentReference?.trim(),
+      payer: payer,
+      serving: serving,
     );
 
     return _runMutation(() async {
@@ -358,18 +427,14 @@ class EventWorkerController extends ChangeNotifier {
 
     try {
       final result = await operation();
-      onAssignmentsChanged?.call();
+      if (!_isDisposed) onAssignmentsChanged?.call();
 
       if (_isDisposed) {
         return result;
       }
 
       try {
-        final summary = await service.getEventWorkers(eventId);
-
-        if (!_isDisposed) {
-          _applySummary(summary);
-        }
+        await _refreshWages();
       } on ApiException catch (exception) {
         if (!_isDisposed) {
           _error = ErrorHandler.fromApiException(exception);

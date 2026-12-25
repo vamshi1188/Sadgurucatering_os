@@ -1,3 +1,23 @@
+import '../../finance/owners/ledger.dart';
+
+class ExpensePayment {
+  const ExpensePayment({
+    required this.payer,
+    required this.date,
+    required this.method,
+    required this.reference,
+    required this.requestId,
+  });
+  final String payer, date, method, reference, requestId;
+  Json toJson() => {
+    'payer': payer,
+    'expense_date': date,
+    'payment_method': method,
+    'payment_reference': reference,
+    'request_id': requestId,
+  };
+}
+
 class Expense {
   const Expense({
     required this.id,
@@ -43,11 +63,13 @@ class ExpenseFinancials {
     required this.eventId,
     required this.totalExpenses,
     required this.expenses,
+    this.statement,
   });
 
   final int eventId;
   final String totalExpenses;
   final List<Expense> expenses;
+  final OwnerStatement? statement;
 
   factory ExpenseFinancials.fromJson(Map<String, dynamic> json) {
     final records = json['expenses'] as List;

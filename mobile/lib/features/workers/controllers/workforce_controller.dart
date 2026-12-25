@@ -33,6 +33,7 @@ class WorkforceController extends ChangeNotifier {
   bool loading = false;
   bool _disposed = false;
   int _version = 0;
+  int revision = 0;
 
   bool get stale => error != null && (summary != null || result != null);
   bool get more =>
@@ -132,6 +133,7 @@ class WorkforceController extends ChangeNotifier {
       ]);
       if (version != _version) return;
       summary = nextSummary ?? summary;
+      if (updateSummary) revision++;
       final page = next;
       result = append && page != null
           ? ReportPage(

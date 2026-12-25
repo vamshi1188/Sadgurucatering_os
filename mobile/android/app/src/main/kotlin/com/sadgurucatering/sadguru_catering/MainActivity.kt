@@ -39,6 +39,21 @@ class MainActivity : FlutterActivity() {
             }
             result.success(saved)
         }
+        MethodChannel(
+            messenger, "sadguru/owner_statements", StandardMethodCodec.INSTANCE,
+            messenger.makeBackgroundTaskQueue()
+        ).setMethodCallHandler { call, result ->
+            if (call.method != "render") {
+                result.notImplemented()
+                return@setMethodCallHandler
+            }
+            try {
+                val rows = call.arguments<List<List<String>>>() ?: error("Missing statement")
+                result.success(statementPdf(rows))
+            } catch (_: Exception) {
+                result.error("PDF_FAILED", "Could not prepare statement", null)
+            }
+        }
         MethodChannel(messenger, CHANNEL)
             .setMethodCallHandler { call, result ->
                 if (call.method != "prepareApkForSharing") {

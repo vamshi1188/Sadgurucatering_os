@@ -27,6 +27,7 @@ class _FakeExpenseService implements ExpenseServiceContract {
     required int eventId,
     required String description,
     required String amount,
+    required ExpensePayment payment,
   }) async {
     createCount++;
     return _expense(2, description, amount);
@@ -89,7 +90,17 @@ void main() {
     final controller = ExpenseController(eventId: 1, service: service);
 
     expect(
-      await controller.createExpense(description: 'Food', amount: '10.00'),
+      await controller.createExpense(
+        description: 'Food',
+        amount: '10.00',
+        payment: const ExpensePayment(
+          payer: 'me',
+          date: '2025-01-01',
+          method: 'cash',
+          reference: '',
+          requestId: '00000000-0000-4000-8000-000000000001',
+        ),
+      ),
       isTrue,
     );
     expect(await controller.deleteExpense(2), isTrue);

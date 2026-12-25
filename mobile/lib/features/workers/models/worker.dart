@@ -175,6 +175,8 @@ class WorkerPayment {
   const WorkerPayment({
     required this.id,
     required this.eventWorkerId,
+    this.payer,
+    this.serving = false,
     required this.amount,
     required this.paymentDate,
     required this.paymentMethod,
@@ -186,6 +188,8 @@ class WorkerPayment {
 
   final int id;
   final int eventWorkerId;
+  final String? payer;
+  final bool serving;
   final String amount;
 
   // A business date, not a UTC timestamp.
@@ -200,7 +204,9 @@ class WorkerPayment {
   factory WorkerPayment.fromJson(Map<String, dynamic> json) {
     return WorkerPayment(
       id: (json['id'] as num).toInt(),
-      eventWorkerId: (json['event_worker_id'] as num).toInt(),
+      eventWorkerId: (json['group_id'] ?? json['event_worker_id']) as int,
+      serving: json['group_id'] != null,
+      payer: json['payer'],
       amount: json['amount'] as String,
       paymentDate: json['payment_date'] as String,
       paymentMethod: WorkerPaymentMethod.fromValue(
@@ -216,7 +222,11 @@ class WorkerPayment {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
-      'event_worker_id': eventWorkerId,
+      if (serving)
+        'group_id': eventWorkerId
+      else
+        'event_worker_id': eventWorkerId,
+      if (payer != null) 'payer': payer,
       'amount': amount,
       'payment_date': paymentDate,
       'payment_method': paymentMethod.value,

@@ -24,6 +24,7 @@ class _FakeExpenseService implements ExpenseServiceContract {
     required int eventId,
     required String description,
     required String amount,
+    required ExpensePayment payment,
   }) => throw UnimplementedError();
 
   @override

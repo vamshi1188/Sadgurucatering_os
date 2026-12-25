@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/network/api_client.dart';
+import '../../../core/design/app_colors.dart';
 
 import 'package:sadguru_catering/features/authentication/controllers/authentication_controller.dart';
 import 'package:sadguru_catering/localization/app_localizations.dart';
 
 import '../../dashboard/controllers/dashboard_controller.dart';
+import '../../dashboard/models/dashboard_period.dart';
+import '../../dashboard/screens/calendar_screen.dart';
+import '../../expenses/screens/create_expense_screen.dart';
+import '../../income/screens/create_income_screen.dart';
 import '../../dashboard/screens/dashboard_screen.dart';
 import '../../dashboard/services/dashboard_service.dart';
 import '../../events/controllers/event_controller.dart';
@@ -117,10 +122,62 @@ class _ApplicationShellScreenState extends State<ApplicationShellScreen> {
     );
   }
 
-  Future<void> _openEventDetails(int eventId) async {
+  bool get _owner =>
+      widget.authenticationController.state.user?.isOwner == true;
+
+  void _refreshDashboard() {
+    if (mounted && _currentTab == ApplicationTab.dashboard) {
+      _dashboardController.load(force: true);
+    }
+  }
+
+  Future<void> _shortcut(DashboardAction action) async {
+    if (!_owner) return;
+    if (action == DashboardAction.newEvent) {
+      await _openCreateEvent();
+      _refreshDashboard();
+      return;
+    }
+    final id = await Navigator.of(context).push<int>(
+      MaterialPageRoute(
+        builder: (_) =>
+            CalendarScreen(_dashboardController.service, openEvent: null),
+      ),
+    );
+    if (!mounted || id == null || !_owner) return;
+    if (action == DashboardAction.payment) {
+      await _openEventDetails(id, startOnWorkers: true);
+      return;
+    }
+    final income = action == DashboardAction.income;
+    final controller = income
+        ? IncomeController(
+            eventId: id,
+            service: IncomeService(widget.apiClient),
+          )
+        : ExpenseController(
+            eventId: id,
+            service: ExpenseService(widget.apiClient, owner: true),
+          );
+    final route = MaterialPageRoute<void>(
+      builder: (_) => income
+          ? CreateIncomeScreen(controller: controller as IncomeController)
+          : CreateExpenseScreen(controller: controller as ExpenseController),
+    );
+    await Navigator.of(context).push(route);
+    _refreshDashboard();
+    await route.completed;
+    controller.dispose();
+  }
+
+  Future<void> _openEventDetails(
+    int eventId, {
+    bool startOnWorkers = false,
+  }) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (context) => EventWorkspaceScreen(
+          startOnWorkers: startOnWorkers,
           controller: _eventController,
           eventId: eventId,
           canEdit: widget.authenticationController.state.user?.isOwner ?? false,
@@ -130,14 +187,14 @@ class _ApplicationShellScreenState extends State<ApplicationShellScreen> {
           ),
           expenseController: ExpenseController(
             eventId: eventId,
-            service: ExpenseService(widget.apiClient),
+            service: ExpenseService(widget.apiClient, owner: _owner),
           ),
           profitabilityController: ProfitabilityController(
             eventId: eventId,
             service: ProfitabilityService(widget.apiClient),
           ),
           eventWorkerController: EventWorkerController(
-            onAssignmentsChanged: _currentTab == ApplicationTab.events
+            onAssignmentsChanged: _currentTab != ApplicationTab.workers
                 ? _workforce.invalidateDirectory
                 : null,
             eventId: eventId,
@@ -147,12 +204,18 @@ class _ApplicationShellScreenState extends State<ApplicationShellScreen> {
         ),
       ),
     );
+    _refreshDashboard();
   }
 
   Widget _buildCurrentScreen() {
     switch (_currentTab) {
       case ApplicationTab.dashboard:
-        return DashboardScreen(controller: _dashboardController);
+        return DashboardScreen(
+          controller: _dashboardController,
+          openEvent: _openEventDetails,
+          openWorkers: () => _selectTab(ApplicationTab.workers),
+          onAction: _owner ? _shortcut : null,
+        );
       case ApplicationTab.events:
         return EventListScreen(
           controller: _eventController,
@@ -170,7 +233,10 @@ class _ApplicationShellScreenState extends State<ApplicationShellScreen> {
           recovery: _recovery,
         );
       case ApplicationTab.finance:
-        return FinanceScreen(controller: _financeController);
+        return FinanceScreen(
+          controller: _financeController,
+          ownerClient: _owner ? widget.apiClient : null,
+        );
       case ApplicationTab.settings:
         return SettingsScreen(
           onLocaleChanged: widget.onLocaleChanged,
@@ -208,9 +274,36 @@ class _ApplicationShellScreenState extends State<ApplicationShellScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.appName, maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: Row(
+          children: [
+            if (MediaQuery.sizeOf(context).width >= 360 &&
+                MediaQuery.textScalerOf(context).scale(14) < 20) ...[
+              const CircleAvatar(
+                radius: 16,
+                backgroundColor: AppColors.primary,
+                child: Icon(
+                  Icons.restaurant_rounded,
+                  color: Color(0xffffe09c),
+                  size: 19,
+                ),
+              ),
+              const SizedBox(width: 10),
+            ],
+            Expanded(
+              child: Text(
+                l10n.appName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.primary,
+                ),
+              ),
+            ),
+          ],
+        ),
         actions: [
-          if (MediaQuery.sizeOf(context).width < 480 ||
+          if (MediaQuery.sizeOf(context).width < 600 ||
               MediaQuery.textScalerOf(context).scale(14) > 19)
             PopupMenuButton<String>(
               tooltip: l10n.language,
@@ -268,6 +361,7 @@ class _ApplicationShellScreenState extends State<ApplicationShellScreen> {
             PaymentRecoveryNotice(
               recovery,
               onRefresh: () {
+                _refreshDashboard();
                 if (mounted && _currentTab == ApplicationTab.workers) {
                   _workforce.refresh();
                 }

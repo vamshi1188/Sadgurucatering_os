@@ -17,8 +17,9 @@ class ExpenseSummary extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.medium),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: 8,
           children: [
             Text(label, style: Theme.of(context).textTheme.titleMedium),
             Text(

@@ -1,3 +1,4 @@
+import 'serving_service.dart';
 import '../models/worker.dart';
 
 /// Defines the operations supported by worker management.
@@ -5,6 +6,8 @@ import '../models/worker.dart';
 /// Controllers depend on this contract instead of directly
 /// depending on the HTTP implementation.
 abstract interface class WorkerServiceContract {
+  ServingService? get serving;
+
   /// Retrieve worker profiles with optional search
   /// and active status filtering.
   Future<List<Worker>> getWorkers({
@@ -72,7 +75,11 @@ abstract interface class WorkerServiceContract {
   });
 
   /// Retrieve the payment history of an assignment.
-  Future<List<WorkerPayment>> getPayments(int assignmentId);
+  Future<List<WorkerPayment>> getPayments(
+    int assignmentId, {
+    bool serving = false,
+    String? requestId,
+  });
 
   /// Record a worker wage payment.
   ///
@@ -88,5 +95,7 @@ abstract interface class WorkerServiceContract {
     required WorkerPaymentMethod paymentMethod,
     required String requestId,
     String? paymentReference,
+    String? payer,
+    bool serving = false,
   });
 }

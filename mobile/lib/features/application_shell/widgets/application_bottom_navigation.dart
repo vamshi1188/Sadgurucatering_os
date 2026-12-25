@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/design/app_colors.dart';
 import '../../../localization/app_localizations.dart';
 import '../models/application_tab.dart';
 
@@ -18,6 +19,9 @@ class ApplicationBottomNavigation extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
 
     return NavigationBar(
+      backgroundColor: Colors.white,
+      indicatorColor: const Color(0xFFF8EACA),
+      elevation: 0,
       selectedIndex: currentTab.index,
       onDestinationSelected: (index) {
         onTabSelected(ApplicationTab.values[index]);
@@ -25,27 +29,42 @@ class ApplicationBottomNavigation extends StatelessWidget {
       destinations: [
         NavigationDestination(
           icon: Icon(ApplicationTab.dashboard.icon),
-          selectedIcon: Icon(ApplicationTab.dashboard.selectedIcon),
+          selectedIcon: Icon(
+            ApplicationTab.dashboard.selectedIcon,
+            color: AppColors.primary,
+          ),
           label: l10n.dashboard,
         ),
         NavigationDestination(
           icon: Icon(ApplicationTab.events.icon),
-          selectedIcon: Icon(ApplicationTab.events.selectedIcon),
+          selectedIcon: Icon(
+            ApplicationTab.events.selectedIcon,
+            color: AppColors.primary,
+          ),
           label: l10n.events,
         ),
         NavigationDestination(
           icon: Icon(ApplicationTab.workers.icon),
-          selectedIcon: Icon(ApplicationTab.workers.selectedIcon),
+          selectedIcon: Icon(
+            ApplicationTab.workers.selectedIcon,
+            color: AppColors.primary,
+          ),
           label: l10n.workers,
         ),
         NavigationDestination(
           icon: Icon(ApplicationTab.finance.icon),
-          selectedIcon: Icon(ApplicationTab.finance.selectedIcon),
+          selectedIcon: Icon(
+            ApplicationTab.finance.selectedIcon,
+            color: AppColors.primary,
+          ),
           label: l10n.finance,
         ),
         NavigationDestination(
           icon: Icon(ApplicationTab.settings.icon),
-          selectedIcon: Icon(ApplicationTab.settings.selectedIcon),
+          selectedIcon: Icon(
+            ApplicationTab.settings.selectedIcon,
+            color: AppColors.primary,
+          ),
           label: l10n.settings,
         ),
       ],

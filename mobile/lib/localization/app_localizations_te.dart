@@ -955,4 +955,404 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get workCost => 'అంచనాలతో కలిపి వేతన ఖర్చు';
+
+  @override
+  String get dashYesterday => 'నిన్న';
+
+  @override
+  String get dashFY => 'ఆర్థిక సంవత్సరం';
+
+  @override
+  String get dashNextMonth => 'వచ్చే నెల';
+
+  @override
+  String get dashNext7 => 'రాబోయే 7 రోజులు';
+
+  @override
+  String get dashNext15 => 'రాబోయే 15 రోజులు';
+
+  @override
+  String get dashNext30 => 'రాబోయే 30 రోజులు';
+
+  @override
+  String get dashEventBasis => 'ఈవెంట్ తేదీ ప్రకారం';
+
+  @override
+  String get dashTransactionBasis => 'లావాదేవీ తేదీ ప్రకారం';
+
+  @override
+  String get dashActivity => 'ఆర్థిక లావాదేవీలు';
+
+  @override
+  String get dashActivityNote =>
+      'నమోదు తేదీ ప్రకారం ఆదాయం, ఖర్చు తేదీ ప్రకారం ఇతర ఖర్చులు, చెల్లింపు తేదీ ప్రకారం జీతాలు.';
+
+  @override
+  String get dashActivityCosts => 'ఖర్చులు, చెల్లించిన జీతాలు';
+
+  @override
+  String get dashDifference => 'తేడా';
+
+  @override
+  String get dashEventProfit => 'ఈవెంట్ లాభం';
+
+  @override
+  String get dashRecorded => 'నమోదైన ఆదాయం';
+
+  @override
+  String get dashCosts => 'ఈవెంట్ ఖర్చులు';
+
+  @override
+  String get dashMargin => 'లాభ శాతం';
+
+  @override
+  String get dashPrevious => 'మునుపటి';
+
+  @override
+  String get dashCurrent => 'ప్రస్తుత';
+
+  @override
+  String get dashDelta => 'మార్పు';
+
+  @override
+  String get dashAnalytics => 'ఆర్థిక విశ్లేషణ';
+
+  @override
+  String get dashTrends => 'గత ధోరణులు';
+
+  @override
+  String get dashDetails => 'వివరాలు చూపించు';
+
+  @override
+  String get dashHide => 'వివరాలు దాచు';
+
+  @override
+  String get dashComparison => 'పనితీరు పోలిక';
+
+  @override
+  String get dashWow => 'గత వారంతో పోలిక';
+
+  @override
+  String get dashMom => 'గత నెలతో పోలిక';
+
+  @override
+  String get dashYoy => 'గత సంవత్సరంతో పోలిక';
+
+  @override
+  String get dashBaseNote =>
+      'మునుపటి విలువ సున్నా లేదా రుణాత్మకం అయితే మార్పు శాతం అందుబాటులో ఉండదు.';
+
+  @override
+  String get dashNewEvent => 'కొత్త ఈవెంట్';
+
+  @override
+  String get dashPayWorker => 'జీతం చెల్లించండి';
+
+  @override
+  String get dashSelect => 'ఈవెంట్‌ను ఎంచుకోండి';
+
+  @override
+  String get dashSearch => 'ఈవెంట్ లేదా వేదికతో వెతకండి';
+
+  @override
+  String get dashActions => 'త్వరిత చర్యలు';
+
+  @override
+  String get dashToday => 'నేటి పనులు';
+
+  @override
+  String get dashSchedule => 'నేటి ఈవెంట్లు';
+
+  @override
+  String get dashRegular => 'సాధారణ సిబ్బంది కేటాయింపులు';
+
+  @override
+  String get dashServing => 'వడ్డింపు సిబ్బంది కేటాయింపులు';
+
+  @override
+  String get dashUnique => 'కేటాయించిన సాధారణ సిబ్బంది';
+
+  @override
+  String get dashAssigned => 'సిబ్బంది ఉన్న ఈవెంట్లు';
+
+  @override
+  String get dashUnassigned => 'సిబ్బంది లేని ఈవెంట్లు';
+
+  @override
+  String get dashRepeat =>
+      'నేడు ఒకటి కంటే ఎక్కువ ఈవెంట్లకు కేటాయించిన సాధారణ సిబ్బంది';
+
+  @override
+  String get dashWorkforce => 'సిబ్బంది వివరాలు';
+
+  @override
+  String get dashOpenWorkers => 'సిబ్బంది నిర్వహణ';
+
+  @override
+  String get dashActive => 'క్రియాశీల నమోదిత సిబ్బంది';
+
+  @override
+  String get dashRegularWages => 'సాధారణ సిబ్బంది జీతాలు';
+
+  @override
+  String get dashServingWages => 'వడ్డింపు సిబ్బంది జీతాలు';
+
+  @override
+  String get dashCost => 'మొత్తం సిబ్బంది ఖర్చు';
+
+  @override
+  String get dashConfirmed => 'ఖరారైన జీతాలు';
+
+  @override
+  String get dashEstimated => 'అంచనా జీతాలు';
+
+  @override
+  String get dashSettled => 'చెల్లించిన ఖరారైన జీతాల శాతం';
+
+  @override
+  String get dashOpenCalendar => 'క్యాలెండర్ తెరవండి';
+
+  @override
+  String get dashCalendar => 'ఈవెంట్ క్యాలెండర్';
+
+  @override
+  String get dashList => 'జాబితా';
+
+  @override
+  String get dashMonth => 'క్యాలెండర్';
+
+  @override
+  String get dashStaff => 'సిబ్బంది';
+
+  @override
+  String get dashAnyStaff => 'అన్ని సిబ్బంది స్థాయిలు';
+
+  @override
+  String get dashAnyStatus => 'అన్ని స్థితులు';
+
+  @override
+  String get dashOnlyFuture => 'గత, పూర్తయిన ఈవెంట్లను మినహాయించండి';
+
+  @override
+  String get dashAllEvents => 'అన్ని ఈవెంట్లు చూడండి';
+
+  @override
+  String get dashMaxDays => 'గరిష్ఠంగా 366 రోజులు ఎంచుకోండి.';
+
+  @override
+  String get dashRefreshing => 'మునుపటి వివరాలను నవీకరిస్తున్నాం…';
+
+  @override
+  String get servingStaff => 'వడ్డించే సిబ్బంది';
+
+  @override
+  String get servingWage => 'వడ్డించే సిబ్బంది వేతనం';
+
+  @override
+  String get servingEstimate => 'వడ్డించే సిబ్బంది అంచనా వేతనాలు';
+
+  @override
+  String get paymentPayer => 'చెల్లించినవారు';
+
+  @override
+  String get personalMe => 'నేను';
+
+  @override
+  String get personalDad => 'నాన్న';
+
+  @override
+  String get servingBusiness => 'వ్యాపార నిధులు';
+
+  @override
+  String get servingSelect => 'చెల్లించినవారిని ఎంచుకోండి';
+
+  @override
+  String get servingRate => 'ఒక్కొక్కరి వేతనం';
+
+  @override
+  String get servingAverage => 'ప్రతి కేటాయింపుకు సగటు వేతనం';
+
+  @override
+  String get servingCount => 'సిబ్బంది సంఖ్య';
+
+  @override
+  String get servingRange => '1 నుండి 1,00,000 వరకు నమోదు చేయండి';
+
+  @override
+  String get servingAdd => 'వడ్డించే సిబ్బందిని చేర్చండి';
+
+  @override
+  String get servingEdit => 'బృందాన్ని సవరించండి';
+
+  @override
+  String get servingLock =>
+      'బృందం సంపాదించిన వేతనాలను నిర్ధారించాలా? సంఖ్య, రేటును తర్వాత మార్చలేరు.';
+
+  @override
+  String get servingChanged =>
+      'బృందంలో మార్పులు జరిగాయి. తాజా వివరాలను తనిఖీ చేయండి.';
+
+  @override
+  String get servingCombined => 'మొత్తం సిబ్బంది';
+
+  @override
+  String get servingRegular => 'రెగ్యులర్ సిబ్బంది';
+
+  @override
+  String get servingAllocated => 'ఈ వేతనాలకు చెల్లించినది';
+
+  @override
+  String get servingScope =>
+      'మొత్తాలు కార్యక్రమ తేదీల ఆధారంగా అంచనాలతో సహా ఉంటాయి. రెండోసారి పనిచేసినా ప్రతి కేటాయింపును లెక్కిస్తారు.';
+
+  @override
+  String get servingRank => 'కార్యక్రమాల క్రమం';
+
+  @override
+  String get servingExpense => 'మొత్తం వేతనాలు';
+
+  @override
+  String get servingTrend => 'వేతనాల ధోరణి';
+
+  @override
+  String get servingOutstanding => 'చెల్లించాల్సిన నిర్ధారిత వేతనాలు';
+
+  @override
+  String get servingCategory => 'సిబ్బంది వర్గం';
+
+  @override
+  String get ownerSettlements => 'యజమానుల చెల్లింపులు';
+
+  @override
+  String get ownerContributions => 'వ్యక్తిగత ఖర్చులు';
+
+  @override
+  String get ownerCombined => 'ఇద్దరు యజమానులు';
+
+  @override
+  String get ownerManual => 'నమోదు చేసిన ఖర్చులు';
+
+  @override
+  String get ownerFunded => 'వ్యక్తిగతంగా చెల్లించిన వేతనాలు';
+
+  @override
+  String get ownerUnknown => 'చెల్లించినవారు తెలియని ఖర్చులు';
+
+  @override
+  String get ownerClassify => 'చెల్లించినవారిని ఎంచుకోండి';
+
+  @override
+  String get ownerConfirm =>
+      'చెల్లించినవారిని నిర్ధారించండి. తర్వాత మార్చలేరు.';
+
+  @override
+  String get ownerDate => 'ఖర్చు తేదీ';
+
+  @override
+  String get ownerOpening => 'ప్రారంభ బకాయి';
+
+  @override
+  String get ownerSpent => 'వ్యక్తిగత ఖర్చు';
+
+  @override
+  String get ownerReceived => 'తిరిగి అందిన మొత్తం';
+
+  @override
+  String get ownerClosing => 'ముగింపు బకాయి';
+
+  @override
+  String get ownerCurrent => 'ప్రస్తుత మొత్తం బకాయి';
+
+  @override
+  String get ownerPending => 'తిరిగి చెల్లించాల్సినవి';
+
+  @override
+  String get ownerPaid => 'తిరిగి చెల్లించినవి';
+
+  @override
+  String get ownerBalance => 'మిగిలిన మొత్తం';
+
+  @override
+  String get ownerFY => 'ఆర్థిక సంవత్సరం';
+
+  @override
+  String get ownerActivity => 'ఖాతా వివరాలు';
+
+  @override
+  String get ownerHistory => 'చెల్లింపుల చరిత్ర';
+
+  @override
+  String get ownerRecord => 'తిరిగి చెల్లింపు నమోదు';
+
+  @override
+  String get ownerCarry =>
+      'ముగింపు తేదీ వరకు పాత బకాయిలతో సహా మిగిలిన ఖర్చులు. పాత ఖర్చులకు ముందుగా చెల్లిస్తారు.';
+
+  @override
+  String get ownerSelect => 'ఖర్చులు ఎంచుకోండి';
+
+  @override
+  String get ownerAll => 'అన్నీ ఎంచుకోండి';
+
+  @override
+  String get ownerClear => 'ఎంపిక తొలగించండి';
+
+  @override
+  String get ownerReversal => 'రద్దు నమోదు';
+
+  @override
+  String get ownerReverse => 'మొత్తం చెల్లింపును రద్దు చేయండి';
+
+  @override
+  String get ownerReason => 'సవరణకు కారణం';
+
+  @override
+  String get ownerReverseHint =>
+      'ఈ చెల్లింపులోని అన్ని కేటాయింపులు రద్దు అవుతాయి. అసలు నమోదు ఖాతాలో ఉంటుంది.';
+
+  @override
+  String get ownerReversed => 'రద్దయింది';
+
+  @override
+  String get ownerExport => 'ఖాతా వివరాలు పంచుకోండి';
+
+  @override
+  String get ownerDateEstimate => 'నమోదు తేదీ ఆధారంగా';
+
+  @override
+  String get ownerConflict =>
+      'బకాయి మారింది లేదా తేదీ సరైనది కాదు. వివరాలు మళ్లీ చూడండి.';
+
+  @override
+  String get ownerPageLimit => 'ఒకేసారి 1,000 వరకు ఖర్చులు ఎంచుకోండి.';
+
+  @override
+  String get ownerSelectPayer => 'చెల్లించినవారిని ఎంచుకోండి';
+
+  @override
+  String get ownerClassifiedBy => 'చెల్లించినవారిని నమోదు చేసిన వినియోగదారు';
+
+  @override
+  String get ownerNoTransfer =>
+      'ఇప్పటికే చేసిన చెల్లింపులను మాత్రమే నమోదు చేయండి. దీనితో డబ్బు బదిలీ కాదు.';
+
+  @override
+  String get ownerFullAmount => 'మొత్తం తిరిగి చెల్లింపు';
+
+  @override
+  String get ownerClaim => 'వ్యక్తిగత ఖర్చు';
+
+  @override
+  String get ownerReference => 'రిఫరెన్స్ / కారణం';
+
+  @override
+  String get ownerReview =>
+      'నమోదు చేసే ముందు చెల్లించినవారు, మొత్తం, విధానం, తేదీ సరిచూడండి.';
+
+  @override
+  String get dashRepeatFilter => 'ఒకే రోజు పలు కేటాయింపులు';
+
+  @override
+  String get servingLockedWorker =>
+      'నిర్ధారించిన లేదా చెల్లించిన పనిని తొలగించలేరు లేదా తిరిగి అంచనాగా మార్చలేరు.';
 }

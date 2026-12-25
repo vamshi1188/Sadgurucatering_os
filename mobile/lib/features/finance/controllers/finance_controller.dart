@@ -32,6 +32,12 @@ class FinanceController extends ChangeNotifier {
       _report != null &&
       _report!.pagination.page < _report!.pagination.totalPages;
 
+  @override
+  void dispose() {
+    _requestId++;
+    super.dispose();
+  }
+
   Future<void> load() async {
     final requestId = ++_requestId;
     _isLoading = true;

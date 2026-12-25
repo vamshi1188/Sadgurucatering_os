@@ -75,6 +75,7 @@ class _FakeExpenseServiceContract implements ExpenseServiceContract {
     required int eventId,
     required String description,
     required String amount,
+    required ExpensePayment payment,
   }) async {
     onCreate?.call();
     return Expense(
@@ -411,6 +412,13 @@ void main() {
       expect(find.text('Total Expenses'), findsOneWidget);
       expect(
         await expenseController.createExpense(
+          payment: const ExpensePayment(
+            payer: 'me',
+            date: '2025-01-01',
+            method: 'cash',
+            reference: '',
+            requestId: '00000000-0000-4000-8000-000000000001',
+          ),
           description: 'Extra supplies',
           amount: '50.00',
         ),

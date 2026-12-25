@@ -7,6 +7,7 @@ import '../../../core/widgets/loading_view.dart';
 import '../../../localization/app_localizations.dart';
 import '../controllers/event_worker_controller.dart';
 import '../models/worker.dart';
+import '../widgets/serving_group_card.dart';
 import '../widgets/workforce_display.dart';
 import '../widgets/payment_recovery_notice.dart';
 
@@ -147,6 +148,8 @@ class _EventWorkersScreenState extends State<EventWorkersScreen> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(AppSpacing.medium),
             children: [
+              if (controller.service.serving != null)
+                ServingGroupCard(controller: controller, canEdit: _canMutate),
               _WageSummary(summary: controller.summary),
 
               if (controller.isBusy) ...[
@@ -156,10 +159,13 @@ class _EventWorkersScreenState extends State<EventWorkersScreen> {
 
               if (error != null) ...[
                 const SizedBox(height: AppSpacing.medium),
-                Text(
-                  localizedAppErrorMessage(l10n, error),
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
+                Text(switch (error.message) {
+                  'cannot remove or unconfirm an assignment with confirmed wages or payments' =>
+                    l10n.servingLockedWorker,
+                  'serving group already exists, changed or confirmed' =>
+                    l10n.servingChanged,
+                  _ => localizedAppErrorMessage(l10n, error),
+                }, style: TextStyle(color: Theme.of(context).colorScheme.error)),
               ],
 
               if (controller.isStale) ...[
@@ -219,6 +225,7 @@ class _EventWorkersScreenState extends State<EventWorkersScreen> {
                   onRemove:
                       _canMutate &&
                           !controller.paymentBlocked &&
+                          !worker.isWageConfirmed &&
                           worker.paidAmount == '0.00'
                       ? () => _remove(worker)
                       : null,
@@ -386,7 +393,7 @@ class _WageSummary extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          AppLocalizations.of(context)!.workWages,
+          AppLocalizations.of(context)!.servingRegular,
           style: theme.textTheme.titleLarge,
         ),
 

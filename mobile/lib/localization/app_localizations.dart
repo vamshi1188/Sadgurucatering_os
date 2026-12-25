@@ -1866,6 +1866,780 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Wage cost incl. estimates'**
   String get workCost;
+
+  /// No description provided for @dashYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get dashYesterday;
+
+  /// No description provided for @dashFY.
+  ///
+  /// In en, this message translates to:
+  /// **'Financial year'**
+  String get dashFY;
+
+  /// No description provided for @dashNextMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get dashNextMonth;
+
+  /// No description provided for @dashNext7.
+  ///
+  /// In en, this message translates to:
+  /// **'Next 7 days'**
+  String get dashNext7;
+
+  /// No description provided for @dashNext15.
+  ///
+  /// In en, this message translates to:
+  /// **'Next 15 days'**
+  String get dashNext15;
+
+  /// No description provided for @dashNext30.
+  ///
+  /// In en, this message translates to:
+  /// **'Next 30 days'**
+  String get dashNext30;
+
+  /// No description provided for @dashEventBasis.
+  ///
+  /// In en, this message translates to:
+  /// **'By event date'**
+  String get dashEventBasis;
+
+  /// No description provided for @dashTransactionBasis.
+  ///
+  /// In en, this message translates to:
+  /// **'By transaction date'**
+  String get dashTransactionBasis;
+
+  /// No description provided for @dashActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Financial activity'**
+  String get dashActivity;
+
+  /// No description provided for @dashActivityNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Income by entry date, manual expenses by expense date and wages by payment date.'**
+  String get dashActivityNote;
+
+  /// No description provided for @dashActivityCosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses and wages paid'**
+  String get dashActivityCosts;
+
+  /// No description provided for @dashDifference.
+  ///
+  /// In en, this message translates to:
+  /// **'Difference'**
+  String get dashDifference;
+
+  /// No description provided for @dashEventProfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Event profit'**
+  String get dashEventProfit;
+
+  /// No description provided for @dashRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded income'**
+  String get dashRecorded;
+
+  /// No description provided for @dashCosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Event expenses'**
+  String get dashCosts;
+
+  /// No description provided for @dashMargin.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit margin'**
+  String get dashMargin;
+
+  /// No description provided for @dashPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get dashPrevious;
+
+  /// No description provided for @dashCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current'**
+  String get dashCurrent;
+
+  /// No description provided for @dashDelta.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get dashDelta;
+
+  /// No description provided for @dashAnalytics.
+  ///
+  /// In en, this message translates to:
+  /// **'Financial analytics'**
+  String get dashAnalytics;
+
+  /// No description provided for @dashTrends.
+  ///
+  /// In en, this message translates to:
+  /// **'Historical trends'**
+  String get dashTrends;
+
+  /// No description provided for @dashDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Show details'**
+  String get dashDetails;
+
+  /// No description provided for @dashHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide details'**
+  String get dashHide;
+
+  /// No description provided for @dashComparison.
+  ///
+  /// In en, this message translates to:
+  /// **'Performance comparison'**
+  String get dashComparison;
+
+  /// No description provided for @dashWow.
+  ///
+  /// In en, this message translates to:
+  /// **'Week over week'**
+  String get dashWow;
+
+  /// No description provided for @dashMom.
+  ///
+  /// In en, this message translates to:
+  /// **'Month over month'**
+  String get dashMom;
+
+  /// No description provided for @dashYoy.
+  ///
+  /// In en, this message translates to:
+  /// **'Year over year'**
+  String get dashYoy;
+
+  /// No description provided for @dashBaseNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Percentage change is unavailable when the previous value is zero or negative.'**
+  String get dashBaseNote;
+
+  /// No description provided for @dashNewEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'New Event'**
+  String get dashNewEvent;
+
+  /// No description provided for @dashPayWorker.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay Worker'**
+  String get dashPayWorker;
+
+  /// No description provided for @dashSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an event'**
+  String get dashSelect;
+
+  /// No description provided for @dashSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by event or venue'**
+  String get dashSearch;
+
+  /// No description provided for @dashActions.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick actions'**
+  String get dashActions;
+
+  /// No description provided for @dashToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today’s operations'**
+  String get dashToday;
+
+  /// No description provided for @dashSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Today’s schedule'**
+  String get dashSchedule;
+
+  /// No description provided for @dashRegular.
+  ///
+  /// In en, this message translates to:
+  /// **'Regular assignments'**
+  String get dashRegular;
+
+  /// No description provided for @dashServing.
+  ///
+  /// In en, this message translates to:
+  /// **'Serving staff assignments'**
+  String get dashServing;
+
+  /// No description provided for @dashUnique.
+  ///
+  /// In en, this message translates to:
+  /// **'Regular workers assigned'**
+  String get dashUnique;
+
+  /// No description provided for @dashAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'With staff'**
+  String get dashAssigned;
+
+  /// No description provided for @dashUnassigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Without staff'**
+  String get dashUnassigned;
+
+  /// No description provided for @dashRepeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Regular workers on multiple events today'**
+  String get dashRepeat;
+
+  /// No description provided for @dashWorkforce.
+  ///
+  /// In en, this message translates to:
+  /// **'Workforce overview'**
+  String get dashWorkforce;
+
+  /// No description provided for @dashOpenWorkers.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage workforce'**
+  String get dashOpenWorkers;
+
+  /// No description provided for @dashActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active registered workers'**
+  String get dashActive;
+
+  /// No description provided for @dashRegularWages.
+  ///
+  /// In en, this message translates to:
+  /// **'Regular worker wages'**
+  String get dashRegularWages;
+
+  /// No description provided for @dashServingWages.
+  ///
+  /// In en, this message translates to:
+  /// **'Serving staff wages'**
+  String get dashServingWages;
+
+  /// No description provided for @dashCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Combined labour cost'**
+  String get dashCost;
+
+  /// No description provided for @dashConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed wages'**
+  String get dashConfirmed;
+
+  /// No description provided for @dashEstimated.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated wages'**
+  String get dashEstimated;
+
+  /// No description provided for @dashSettled.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed wages settled'**
+  String get dashSettled;
+
+  /// No description provided for @dashOpenCalendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Open calendar'**
+  String get dashOpenCalendar;
+
+  /// No description provided for @dashCalendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Event calendar'**
+  String get dashCalendar;
+
+  /// No description provided for @dashList.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get dashList;
+
+  /// No description provided for @dashMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get dashMonth;
+
+  /// No description provided for @dashStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'Staffing'**
+  String get dashStaff;
+
+  /// No description provided for @dashAnyStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'All staffing levels'**
+  String get dashAnyStaff;
+
+  /// No description provided for @dashAnyStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'All statuses'**
+  String get dashAnyStatus;
+
+  /// No description provided for @dashOnlyFuture.
+  ///
+  /// In en, this message translates to:
+  /// **'Exclude past and completed events'**
+  String get dashOnlyFuture;
+
+  /// No description provided for @dashAllEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'See all events'**
+  String get dashAllEvents;
+
+  /// No description provided for @dashMaxDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Select up to 366 days.'**
+  String get dashMaxDays;
+
+  /// No description provided for @dashRefreshing.
+  ///
+  /// In en, this message translates to:
+  /// **'Refreshing saved figures…'**
+  String get dashRefreshing;
+
+  /// No description provided for @servingStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'Serving staff'**
+  String get servingStaff;
+
+  /// No description provided for @servingWage.
+  ///
+  /// In en, this message translates to:
+  /// **'Serving staff wage'**
+  String get servingWage;
+
+  /// No description provided for @servingEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated serving staff wages'**
+  String get servingEstimate;
+
+  /// No description provided for @paymentPayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid by'**
+  String get paymentPayer;
+
+  /// No description provided for @personalMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Me'**
+  String get personalMe;
+
+  /// No description provided for @personalDad.
+  ///
+  /// In en, this message translates to:
+  /// **'Dad'**
+  String get personalDad;
+
+  /// No description provided for @servingBusiness.
+  ///
+  /// In en, this message translates to:
+  /// **'Business funds'**
+  String get servingBusiness;
+
+  /// No description provided for @servingSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Select who paid'**
+  String get servingSelect;
+
+  /// No description provided for @servingRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Wage per person'**
+  String get servingRate;
+
+  /// No description provided for @servingAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Average wage per assignment'**
+  String get servingAverage;
+
+  /// No description provided for @servingCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff count'**
+  String get servingCount;
+
+  /// No description provided for @servingRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 1 to 1,00,000'**
+  String get servingRange;
+
+  /// No description provided for @servingAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add serving staff'**
+  String get servingAdd;
+
+  /// No description provided for @servingEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit group'**
+  String get servingEdit;
+
+  /// No description provided for @servingLock.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm these wages earned by the group? The count and rate will be locked.'**
+  String get servingLock;
+
+  /// No description provided for @servingChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The group changed. Refresh and check the latest details.'**
+  String get servingChanged;
+
+  /// No description provided for @servingCombined.
+  ///
+  /// In en, this message translates to:
+  /// **'Combined workforce'**
+  String get servingCombined;
+
+  /// No description provided for @servingRegular.
+  ///
+  /// In en, this message translates to:
+  /// **'Regular workers'**
+  String get servingRegular;
+
+  /// No description provided for @servingAllocated.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid against these wages'**
+  String get servingAllocated;
+
+  /// No description provided for @servingScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Totals use event dates and include estimates. Headcounts count each assignment, including repeat work.'**
+  String get servingScope;
+
+  /// No description provided for @servingRank.
+  ///
+  /// In en, this message translates to:
+  /// **'Rank events by'**
+  String get servingRank;
+
+  /// No description provided for @servingExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Total wages'**
+  String get servingExpense;
+
+  /// No description provided for @servingTrend.
+  ///
+  /// In en, this message translates to:
+  /// **'Wage trends'**
+  String get servingTrend;
+
+  /// No description provided for @servingOutstanding.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed wages due'**
+  String get servingOutstanding;
+
+  /// No description provided for @servingCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Workforce category'**
+  String get servingCategory;
+
+  /// No description provided for @ownerSettlements.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner settlements'**
+  String get ownerSettlements;
+
+  /// No description provided for @ownerContributions.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal contributions'**
+  String get ownerContributions;
+
+  /// No description provided for @ownerCombined.
+  ///
+  /// In en, this message translates to:
+  /// **'Both owners'**
+  String get ownerCombined;
+
+  /// No description provided for @ownerManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual expenses'**
+  String get ownerManual;
+
+  /// No description provided for @ownerFunded.
+  ///
+  /// In en, this message translates to:
+  /// **'Personally funded wage payments'**
+  String get ownerFunded;
+
+  /// No description provided for @ownerUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unclassified expenses'**
+  String get ownerUnknown;
+
+  /// No description provided for @ownerClassify.
+  ///
+  /// In en, this message translates to:
+  /// **'Identify payer'**
+  String get ownerClassify;
+
+  /// No description provided for @ownerConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm payer. This cannot be changed later.'**
+  String get ownerConfirm;
+
+  /// No description provided for @ownerDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense date'**
+  String get ownerDate;
+
+  /// No description provided for @ownerOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening outstanding'**
+  String get ownerOpening;
+
+  /// No description provided for @ownerSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal expenditure'**
+  String get ownerSpent;
+
+  /// No description provided for @ownerReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Reimbursed (net)'**
+  String get ownerReceived;
+
+  /// No description provided for @ownerClosing.
+  ///
+  /// In en, this message translates to:
+  /// **'Closing outstanding'**
+  String get ownerClosing;
+
+  /// No description provided for @ownerCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Currently outstanding · all time'**
+  String get ownerCurrent;
+
+  /// No description provided for @ownerPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending reimbursement'**
+  String get ownerPending;
+
+  /// No description provided for @ownerPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Reimbursed'**
+  String get ownerPaid;
+
+  /// No description provided for @ownerBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining'**
+  String get ownerBalance;
+
+  /// No description provided for @ownerFY.
+  ///
+  /// In en, this message translates to:
+  /// **'Financial year'**
+  String get ownerFY;
+
+  /// No description provided for @ownerActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Statement'**
+  String get ownerActivity;
+
+  /// No description provided for @ownerHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Reimbursement history'**
+  String get ownerHistory;
+
+  /// No description provided for @ownerRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record reimbursement'**
+  String get ownerRecord;
+
+  /// No description provided for @ownerCarry.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsettled claims through the end date, including earlier balances. Oldest claims are paid first.'**
+  String get ownerCarry;
+
+  /// No description provided for @ownerSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Select claims'**
+  String get ownerSelect;
+
+  /// No description provided for @ownerAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get ownerAll;
+
+  /// No description provided for @ownerClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear selection'**
+  String get ownerClear;
+
+  /// No description provided for @ownerReversal.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversal'**
+  String get ownerReversal;
+
+  /// No description provided for @ownerReverse.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverse full settlement'**
+  String get ownerReverse;
+
+  /// No description provided for @ownerReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason for correction'**
+  String get ownerReason;
+
+  /// No description provided for @ownerReverseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This reverses every allocation of this payment. The original stays in the statement.'**
+  String get ownerReverseHint;
+
+  /// No description provided for @ownerReversed.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversed'**
+  String get ownerReversed;
+
+  /// No description provided for @ownerExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Share statement'**
+  String get ownerExport;
+
+  /// No description provided for @ownerDateEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'Using entry date'**
+  String get ownerDateEstimate;
+
+  /// No description provided for @ownerConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'The balance changed or the date is too early. Refresh and review the statement.'**
+  String get ownerConflict;
+
+  /// No description provided for @ownerPageLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Select up to 1,000 claims at a time.'**
+  String get ownerPageLimit;
+
+  /// No description provided for @ownerSelectPayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Select who paid'**
+  String get ownerSelectPayer;
+
+  /// No description provided for @ownerClassifiedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Classified by user'**
+  String get ownerClassifiedBy;
+
+  /// No description provided for @ownerNoTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Record only reimbursements already made. This does not transfer funds.'**
+  String get ownerNoTransfer;
+
+  /// No description provided for @ownerFullAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Total reimbursement'**
+  String get ownerFullAmount;
+
+  /// No description provided for @ownerClaim.
+  ///
+  /// In en, this message translates to:
+  /// **'Claim'**
+  String get ownerClaim;
+
+  /// No description provided for @ownerReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference / reason'**
+  String get ownerReference;
+
+  /// No description provided for @ownerReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the payer, amount, method and date before saving.'**
+  String get ownerReview;
+
+  /// No description provided for @dashRepeatFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Same-day repeat assignments'**
+  String get dashRepeatFilter;
+
+  /// No description provided for @servingLockedWorker.
+  ///
+  /// In en, this message translates to:
+  /// **'A confirmed or paid assignment cannot be removed or returned to an estimate.'**
+  String get servingLockedWorker;
 }
 
 class _AppLocalizationsDelegate
