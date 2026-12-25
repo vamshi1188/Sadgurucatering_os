@@ -1,98 +1,74 @@
-# Workers verification and EC2 rollout
+# Workforce and Mobile Dashboard 2.0 rollout
 
-The implementation started on mvp-0.4 at 4a1b41a. It depends on the event worker feature and clean migration 000008. No new dependency or schema change is required. Read the [operator guide and API contract](../modules/workforce.md) first. The following commands are for an authorized release operator. Run from the repository root unless indicated.
+This guide is for the release operator. Run local verification against synthetic data. The EC2 steps require explicit production authorization and a reviewed main commit. Keep the existing database, Compose project, overrides, proxy configuration and secrets. See the [operator guide](../modules/workforce.md).
 
-## Check the change locally
+## Migration path
+
+Use the single row in `schema_migrations` for version and dirty state. `schema_metadata` contains older application metadata.
+
+| Starting state | Action |
+| --- | --- |
+| New empty database | Apply every migration from the release image and bootstrap the owner in private configuration. |
+| Clean 8 | Review manual labour expenses for possible duplicate historical costs before enabling wage recognition. Rehearse 9, 10 and 11 in order. |
+| Clean 9 | Rehearse 10 and 11. |
+| Clean 10 | Rehearse 11 and verify no personal payments were accepted during an interrupted rollout. |
+| Clean 11 | Verify the release matches the schema. Running up again is safe. |
+| Dirty, missing cursor on populated database, earlier than 8 or newer than this release | Stop. Investigate the actual schema and migration history on a restored copy. Never force a version. |
+
+Migration 9 adds addresses, soft removal, current assignments and the wage-aware expense view. Migration 10 introduces two payer codes, serving groups, group history and payments. Regular and serving synthetic expense IDs use separate negative ranges. Migration 11 adds expense attribution, personal claims, allocations, reversals and idempotency records. Existing expenses and payments retain their unknown payers.
+
+Keep writes paused across both new migrations. The trigger for personal payment claims arrives in 11. If upgrading a database that has already used 10, reconcile any non-null payment payers against claims before opening access. Historical manual labour expenses are never automatically removed. Investigate duplicates with the owner.
+
+## Local verification
+
+Use Bash, Docker, Go, Flutter and an Android SDK. Run in a clean checkout from the repository root. Use a private configuration based on `backend/config/config.example.toml` for Compose. Set the migration path to `/app/migrations` inside the container. Never reuse production configuration or credentials. For the Flutter HTTP health test start a separate isolated development API on loopback port 8080 or substitute its actual port.
 
 ~~~bash
-git status --short --branch
-git diff --check
-git diff --stat
 (
+  set -euo pipefail
   cd backend
-  gofmt -l .
-  go test ./...
+  export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+  db=$(docker run --rm -d -e POSTGRES_PASSWORD -p 127.0.0.1::5432 postgres:17-alpine)
+  trap 'docker stop "$db" >/dev/null' EXIT
+  for i in {1..45}; do
+    if docker exec "$db" pg_isready -q -h 127.0.0.1 -U postgres; then break; fi
+    sleep 1
+  done
+  docker exec "$db" createdb -U postgres sadguru_workers_test
+  docker exec "$db" createdb -U postgres sadguru_workers_api_test
+  host=$(docker port "$db" 5432/tcp)
+  export WORKERS_TEST_DATABASE_URL="postgres://postgres:$POSTGRES_PASSWORD@$host/sadguru_workers_test?sslmode=disable"
+  export WORKERS_API_TEST_DATABASE_URL="postgres://postgres:$POSTGRES_PASSWORD@$host/sadguru_workers_api_test?sslmode=disable"
+  test -z "$(gofmt -l .)"
+  go test -count=1 ./...
+  go test -race -count=1 ./...
   go vet ./...
-  go test -race ./...
-  go build ./...
+  go build ./cmd/api
+  go build ./cmd/migrate
 )
-(
-  cd mobile
-  flutter pub get
-  flutter gen-l10n
-  flutter analyze
-  flutter test
-)
-docker compose config --quiet
-docker compose build backend
-~~~
-
-The three integration tests skip unless their database variables are supplied. To run the whole suite against a new disposable cluster, use Bash on a development machine with Go, OpenSSL and PostgreSQL binaries on PATH. A non-root account and free loopback port 54577 are required. Do not use an application database. The API test requires an empty database on 127.0.0.1. The worker tests use separate schemas in their own empty database. Temporary files remain in the printed private directory after shutdown.
-
-~~~bash
 (
   set -eu
-  cd backend
-  umask 077
-  export PATH="$(pg_config --bindir):$PATH"
-  d=$(mktemp -d /tmp/workforce-pg.XXXXXXXX)
-  printf 'Temporary cluster in %s\n' "$d"
-  export PGPASSWORD=$(openssl rand -hex 32)
-  initdb -D "$d/data" --auth-local=trust --auth-host=scram-sha-256 \
-    --pwfile=<(printf '%s\n' "$PGPASSWORD") --no-locale --encoding=UTF8
-  pg_ctl -D "$d/data" -o "-k $d -c listen_addresses=127.0.0.1 -p 54577" -l "$d/run.log" start
-  trap 'pg_ctl -D "$d/data" stop' EXIT
-  createdb -h "$d" -p 54577 sadguru_workers_test
-  createdb -h "$d" -p 54577 sadguru_workers_api_test
-  export WORKERS_TEST_DATABASE_URL="postgres:///sadguru_workers_test?host=$d&port=54577&sslmode=disable"
-  export WORKERS_API_TEST_DATABASE_URL="postgres://127.0.0.1:54577/sadguru_workers_api_test?sslmode=disable"
-  go test -race -count=1 ./...
+  cd mobile
+  flutter pub get --enforce-lockfile
+  flutter gen-l10n
+  dart format --output=none --set-exit-if-changed lib test
+  flutter analyze
+  flutter test --dart-define=API_BASE_URL=http://127.0.0.1:8080/api/v1
 )
+docker compose config --quiet
 ~~~
 
-Verify TestWorkforcePostgresIntegration, TestWorkersPostgresIntegration and TestWorkersAPIEndToEnd. The first uses a fixed December 2026 business clock and checks the November/December totals, zero and unconfirmed wages, inactive history, future assignments, cross-year allocation, rankings, trends and query plan. The others exercise locking, concurrent payments, duplicate prevention, bearer authorization and unchanged expense records.
+With the database URLs unset the Go integration tests skip. `TestWorkforceUpgrade` exercises the 8 → 9 → 11 path with historical transactions, both rollback guards and a clean round trip without new data. `TestDashboardAccountingJourney` uses authenticated HTTP against a freshly migrated schema. The owner and wage tests cover concurrent allocations, duplicate payments, conflicting retries and dated balances. The test databases require empty public schemas. Do not point these variables at application databases.
 
-## Commit and synchronize only after approval
+## Back up and rehearse restoration
 
-Review untracked files as well as the diff. These pathspecs cover the release files. Include no credentials, local config, APKs or build caches. Verify that the remote and branch match the target repository before pushing.
+On EC2, verify the service and database identity first. The commands below assume the backend uses the existing Compose PostgreSQL service. If it uses an external database, use its verified backup and restore procedure. Confirm `backend/config/config.toml` has a valid application connection, strong bootstrap credentials and the absolute migration path. Never distribute this file or copy it into an image.
 
-~~~bash
-git fetch origin
-git status --short --branch
-git log --oneline --left-right origin/mvp-0.4...HEAD
-git add -- backend/API_DOCUMENTATION.txt backend/internal/app/workers_integration_test.go \
-  backend/internal/workers/{handler,integration_test,service,report,report_handler,report_repository,report_service,report_test}.go \
-  docs/README.md docs/modules/workforce.md docs/deployment/workforce.md \
-  mobile/android/app/src/main/kotlin/com/sadgurucatering/sadguru_catering/MainActivity.kt \
-  mobile/lib/core/network/api_client.dart \
-  mobile/lib/features/application_shell/{models/application_tab,screens/application_shell_screen,widgets/application_bottom_navigation}.dart \
-  mobile/lib/features/events/screens/event_details_screen.dart \
-  mobile/lib/features/workers/controllers/{event_worker_controller,payment_recovery,workforce_controller}.dart \
-  mobile/lib/features/workers/models/workforce_report.dart \
-  mobile/lib/features/workers/screens/{event_workers,worker_assignment,worker_directory,worker_payment_history,worker_payment,workforce}_screen.dart \
-  mobile/lib/features/workers/services/{worker_service,workforce_service}.dart \
-  mobile/lib/features/workers/widgets/{payment_recovery_notice,workforce_cards,workforce_display}.dart \
-  mobile/lib/localization/{app_en.arb,app_te.arb,app_localizations.dart,app_localizations_en.dart,app_localizations_te.dart} \
-  mobile/test/features/application_shell/application_shell_screen_test.dart \
-  mobile/test/features/workers/{worker_controller,workforce}_test.dart \
-  mobile/test/support/{test_api_client,workforce_fixture}.dart
-git diff --cached --check
-git diff --cached --stat
-git diff --cached
-git commit -m "feat: add workforce reports, worker profiles and durable wage payment recovery"
-git push origin HEAD:mvp-0.4
-~~~
-
-If the remote has diverged, reconcile through review without force pushing. Open a GitHub pull request from mvp-0.4 into main and review the complete branch including the event worker changes. Wait for CI, Android acceptance and approval before merging. Record the approved full merge SHA. Recheck the merged tree before rollout.
-
-## Back up and rebuild on EC2
-
-Use the existing Compose directory, project name, volumes, reverse proxy and production overrides. Keep backend/config/config.toml and secrets out of Git. These commands assume the running backend uses the Compose postgres service and its configured database. Confirm this on the host first. If it uses an external database, use that database's verified backup and migration procedure instead. Do not substitute the checked-in development credentials. Limit inbound access to the intended TLS endpoint and administrative network.
-
-Run the following in one Bash session. Stop on a dirty checkout, an unexpected commit or an unexpected migration version. This rollout assumes the previous event-worker release is already live. If the server is older, review and test its outstanding migrations separately before starting this release.
+In one Bash session, capture the approved revision, previous image and current database state. Pause writers and reconcile unresolved payment requests before taking the final backup. Keep the secure token and recovery storage intact on devices.
 
 ~~~bash
-set -eu
+set -euo pipefail
+set +x
 umask 077
 test -z "$(git status --porcelain)"
 git fetch origin main
@@ -101,110 +77,129 @@ test "$(git rev-parse origin/main)" = "$release"
 git merge-base --is-ancestor HEAD "$release"
 docker compose config --quiet
 docker compose ps
+schema_state() {
+  docker compose exec -T postgres sh -ec 'psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "SELECT version,dirty FROM schema_migrations"'
+}
+before=$(schema_state)
+printf 'Current schema %s\n' "$before"
+case "$before" in
+  '8|f'|'9|f'|'10|f'|'11|f') ;;
+  *) exit 1 ;;
+esac
 previous=$(git rev-parse HEAD)
 old_image=$(docker inspect --format '{{.Image}}' "$(docker compose ps -q backend)")
 docker image tag "$old_image" "sadguru-backend:before-$previous"
 backup="$HOME/sadguru-backups/$(date -u +%Y%m%dT%H%M%SZ)"
 mkdir -p "$backup"
 printf '%s\n' "$previous" > "$backup/previous-commit"
+printf '%s\n' "$before" > "$backup/schema-state"
 docker compose exec -T postgres sh -ec 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "$backup/database.dump"
 test -s "$backup/database.dump"
 docker compose exec -T postgres pg_restore --list < "$backup/database.dump" > "$backup/contents"
 grep -q 'TABLE DATA public worker_payments' "$backup/contents"
-sha256sum "$backup/database.dump" > "$backup/database.sha256"
-verify_schema() {
-  version=$(docker compose exec -T postgres sh -ec 'psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "SELECT version, dirty FROM schema_migrations"')
-  test "$version" = '8|f'
-}
-verify_schema
+(cd "$backup" && sha256sum database.dump > database.sha256)
 ~~~
 
-Copy the protected backup and checksum to approved encrypted backup storage. Confirm a restore into a separate disposable database before rollout. Keep the previous image until acceptance is complete.
+Copy the protected backup and checksum to approved encrypted storage. Confirm the backup can be restored to a fresh database on an isolated host with compatible PostgreSQL binaries and an empty target owned by the restore role. Keep it disconnected from production applications and payment workflows. Use a protected PostgreSQL service definition specific to that isolated target and stop if its identity differs.
 
 ~~~bash
+(cd "$backup" && sha256sum -c database.sha256)
+export PGSERVICE=sadguru_isolated_restore
+test "$(psql -XAtc 'SELECT current_database()')" = sadguru_restore_drill
+pg_restore --single-transaction --exit-on-error --no-owner --no-privileges \
+  --dbname=sadguru_restore_drill "$backup/database.dump"
+psql -X -v ON_ERROR_STOP=1 -c 'SELECT version,dirty FROM schema_migrations' \
+  -c 'SELECT count(*), sum(amount) FROM event_expenses' \
+  -c 'SELECT count(*), sum(amount) FROM event_income' \
+  -c 'SELECT count(*), sum(amount) FROM worker_payments'
+unset PGSERVICE
+~~~
+
+Compare counts, sums, assignment statuses and approved samples against the backup source. Apply the release to this isolated copy first. Confirm unchanged recorded payments, no new personal claims for historical unknown payers, correct event profits and clean migration state. Check serving payments, pending claims and settlements when present in the source.
+
+## Apply the approved release
+
+Only continue after the restore rehearsal succeeds. Return to the EC2 shell, verify writers are still paused and the schema has not changed. Use the approved release and the existing production overrides.
+
+~~~bash
+test "$(schema_state)" = "$before"
 git switch main
 git merge --ff-only "$release"
 test "$(git rev-parse HEAD)" = "$release"
 docker compose config --quiet
 docker compose build backend
 docker compose up -d --no-deps --wait backend
-verify_schema
+test "$(schema_state)" = '11|f'
 docker compose ps backend
 curl -fsS http://127.0.0.1:8080/api/v1/health
 docker compose exec -T frontend nginx -s reload
 curl -fsS http://127.0.0.1:3000/api/v1/health
 ~~~
 
-The API applies pending migrations on startup. The current backend image includes the migrations and API binary. No separate migration binary or down migration is needed for this change. The local health checks should return data.status equal to ok. The frontend Nginx reload refreshes the backend address after container replacement. If a different reverse proxy is in use, refresh that upstream per the host configuration.
+The API applies migrations before accepting traffic. The image also provides `/app/migrate up` for isolated verification with an explicitly supplied `DATABASE_URL`. The command does not infer its target from the API config. Do not run separate concurrent migrations. Verify both API and proxy health return `data.status` equal to `ok`. Verify the approved public HTTPS endpoint.
 
-### Verify reports without writing production records
+### Read-only acceptance
 
-Use a short-lived session from the existing login flow and a known worker ID. Run on the host with shell tracing disabled. The token is read silently and passed to curl on stdin. Only response status codes are printed. Repeat for an owner and a supervisor.
+Run with an existing owner session and then a supervisor session. Keep shell tracing disabled. The owner statement must return HTTP 200 for the owner and 403 for the supervisor. Check representative regular worker, serving group, expense and day totals against the reviewed snapshot. Do not create test data in production.
 
 ~~~bash
 set +x
-base=http://127.0.0.1:8080/api/v1/workers
-test "$(curl -sS -o /dev/null -w '%{http_code}' "$base/summary")" = 401
-read -r -p "Existing worker ID " worker_id
-[[ "$worker_id" =~ ^[1-9][0-9]*$ ]]
+base=http://127.0.0.1:8080/api/v1
+test "$(curl -sS -o /dev/null -w '%{http_code}' "$base/dashboard/analytics")" = 401
+read -r -p "Expected role (owner/supervisor) " role
+[[ "$role" == owner || "$role" == supervisor ]]
 read -rs -p "Bearer token " session_token
 printf '\n'
-for route in summary directory rankings outstanding events earnings \
-  "$worker_id/summary" "$worker_id/events" "$worker_id/payments" "$worker_id/earnings"
+for route in dashboard/analytics dashboard/calendar dashboard/workforce dashboard/upcoming \
+  workers/summary workers/rankings serving/report finance/summary owners/statement
 do
   status=$(printf 'Authorization: Bearer %s\n' "$session_token" |
-    curl -sS -H @- -o /dev/null -w '%{http_code}' "$base/$route?period=all_time")
+    curl -sS -H @- -o /dev/null -w '%{http_code}' "$base/$route")
   printf '%s %s\n' "$route" "$status"
-  test "$status" = 200
+  if [[ "$route" == owners/statement && "$role" == supervisor ]]; then
+    test "$status" = 403
+  else
+    test "$status" = 200
+  fi
 done
 unset session_token
 ~~~
 
-For an empty workforce check the six company routes and expect a missing worker to return 404. Verify the approved public HTTPS health endpoint before distributing a mobile build.
+## Android acceptance
 
-## Android test build and acceptance
-
-For local development only, connect the test handset to an isolated development backend via USB reverse forwarding. The local build uses this loopback URL. Use a test device or profile with no production app data.
+Use a loopback-only development backend and a fresh isolated fixture. Supply the actual local port. Verify the APK targets `com.sadgurucatering.sadguru_catering.dashboardqa` and select the authorized device. If Android rejects the signing certificate, stop without uninstalling or clearing application data.
 
 ~~~bash
 cd mobile
+adb devices -l
+read -r -p "Authorized test device serial " serial
+read -r -p "Loopback development port " port
 flutter build apk --debug --dart-define=APP_ENV=development \
-  --dart-define=API_BASE_URL=http://127.0.0.1:8080/api/v1
-adb devices
-adb reverse tcp:8080 tcp:8080
-adb install -r build/app/outputs/flutter-apk/app-debug.apk
+  --dart-define=API_BASE_URL="http://127.0.0.1:$port/api/v1"
+adb -s "$serial" reverse "tcp:$port" "tcp:$port"
+adb -s "$serial" install -r --user 0 build/app/outputs/flutter-apk/app-debug.apk
+adb -s "$serial" shell am start -n com.sadgurucatering.sadguru_catering.dashboardqa/com.sadgurucatering.sadguru_catering.MainActivity
 ~~~
 
-If the device has a different signing key, stop and choose a clean test profile. Do not uninstall over unresolved payment records. For remote staging, substitute the approved HTTPS staging base ending in /api/v1. The debug output is mobile/build/app/outputs/flutter-apk/app-debug.apk.
-
-- [ ] Switch English and Telugu at 320 px and on a larger handset. Verify all five tabs, the language menu, custom ranges, refresh, empty and error states.
-- [ ] As owner register, edit, deactivate and reactivate a worker. Verify the event picker excludes inactive and already assigned workers. Confirm and edit a wage, including zero. Check event history opens the correct workspace.
-- [ ] Reproduce the [acceptance fixture](../modules/workforce.md#accounting) on isolated data. Ramesh earns ₹2,000 and ₹3,000, with December payments of ₹500 and ₹1,000 on November and ₹1,000 on December. Suresh earns and receives ₹1,500 in December. Raju has a future ₹1,200 agreement without confirmation. Verify Ramesh leads earnings and worked events with ₹5,000 earned, ₹2,500 paid and ₹2,500 still due to him. Check Suresh and Raju each have zero due.
-- [ ] Test each ranking, search, history pagination, trend labels, inactive history, outstanding sort and individual settlement. Verify transaction ID and UUID in history. Confirm Finance is unchanged.
-- [ ] As supervisor read reports and verify write controls are absent. Test session expiry and sign in again.
-- [ ] In staging simulate a lost response after commit, then a failure before submission. Force-stop the app and reopen each time. Sign in with the original owner and verify history reconciliation or an explicit same-UUID retry. Verify one database payment, no automatic POST, double-tap protection, and no access from another user or backend. Never send money for this test.
-
-**Production release remains gated.** The checked-in Android release build currently uses debug signing. The default API URL uses HTTP and Android currently permits cleartext. Configure the approved production keystore outside Git, disable production cleartext traffic and supply a verified HTTPS API URL. Only after those changes and device acceptance, use the following release command from mobile. Verify the signing certificate against the authorized release certificate before distribution.
+The automated journey in `mobile/integration_test/dashboard_journey_test.dart` requires an empty test event list and temporary active accounts `admin` and `qa_supervisor` with the corresponding roles. Set `QA_OWNER` and `QA_SUPERVISOR` in a private Dart define JSON file outside the repository. Use one-time test passwords only. The integration APK contains these test values, so build and reinstall the standard debug APK afterwards.
 
 ~~~bash
-read -r -p "Production HTTPS API base ending in /api/v1 " api_base
-[[ "$api_base" == https://*/api/v1 ]]
-flutter build apk --release --dart-define=APP_ENV=production --dart-define=API_BASE_URL="$api_base"
+read -r -p "Private QA JSON file path " qa_defines
+flutter test -d "$serial" integration_test/dashboard_journey_test.dart \
+  --dart-define=APP_ENV=development \
+  --dart-define=API_BASE_URL="http://127.0.0.1:$port/api/v1" \
+  --dart-define-from-file="$qa_defines"
 ~~~
 
-The standard release output is mobile/build/app/outputs/flutter-apk/app-release.apk.
+- Verify English and Telugu, enlarged text, calendar, navigation, independent refresh and all four owner shortcuts. Verify supervisor read access with private finance controls absent.
+- Record ₹80,000 income, personal expenses of ₹10,000 and ₹15,000, ₹5,000 confirmed regular wages and nine serving assignments at ₹800. Confirm ₹37,200 costs and ₹42,800 profit. Record ₹3,200 paid by Me against the group. Verify ₹4,000 still due, ₹13,200 owed to Me and ₹15,000 to Dad. A ₹5,000 reimbursement leaves ₹23,200 combined owner debt and unchanged profit. Check month-end carry-forward, a regular payment funded by Dad, group settlement and event rankings.
+- Simulate lost responses in staging. Check recovery after restart with the same user, backend and UUID, no automatic POST and only one recorded payment. Never send real money.
+- Remove the QA tunnel when testing is over with `adb -s "$serial" reverse --remove "tcp:$port"`.
 
-## Rollback
+The debug output is `mobile/build/app/outputs/flutter-apk/app-debug.apk`. The current release configuration signs with debug credentials and the default endpoint uses HTTP. Require approved signing credentials outside Git and a verified production HTTPS endpoint with production cleartext disabled before distribution.
 
-Pause payment entry. Reconcile every unresolved intent before reverting mobile clients. For a backend-only rollback on the same host, keep the current database at clean version 8. The prior API must support the same event worker and idempotency schema. From the Compose root, set backup to the protected backup directory created above, then run the following.
+## Failure and rollback
 
-~~~bash
-previous=$(cat "$backup/previous-commit")
-docker image inspect "sadguru-backend:before-$previous" >/dev/null
-printf 'services:\n  backend:\n    image: sadguru-backend:before-%s\n' "$previous" > "$backup/rollback.yml"
-docker compose -f docker-compose.yml -f "$backup/rollback.yml" up -d --no-deps --no-build --wait backend
-docker compose exec -T frontend nginx -s reload
-curl -fsS http://127.0.0.1:3000/api/v1/health
-~~~
+Stop writes on a migration or reconciliation failure. Save the schema state, image and commit identifiers and a protected incident backup. Never force a dirty cursor, remove volumes, erase intent storage or restore over newer payments. A failed down migration may mark the cursor dirty even when data loss was prevented.
 
-Include the same production override files before the rollback override when applicable. Verify the recorded image, schema and previous payment endpoints. The checkout still references the new version. Record the temporary override and prepare a reviewed Git revert or fix before the next rebuild. Do not drop tables, restore over newer payment records, remove volumes or roll back migration 000008. Database recovery requires a separate reconciliation plan for every write since backup.
+Version 11 refuses a downgrade after attribution or claims exist. Version 10 refuses to discard serving groups or payment funding and audit history. Version 9 protects addresses and soft removals. The previous API image may lack newer migration sources, and older clients cannot record the new payer information. Keep the database at its highest clean version. Prefer a reviewed forward fix. Only revert application code after verifying compatibility and migration startup on the restored copy. If database recovery is unavoidable, restore separately, reconcile every write after the backup and obtain operator approval before switching traffic.
