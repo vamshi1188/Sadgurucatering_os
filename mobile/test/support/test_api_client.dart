@@ -25,7 +25,7 @@ class _DashboardResponseAdapter implements HttpClientAdapter {
     required this.onRequest,
   });
 
-  final bool includeTestEvent;
+  bool includeTestEvent;
   final void Function(RequestOptions options)? onRequest;
 
   static const _eventJson = '''
@@ -90,6 +90,9 @@ class _DashboardResponseAdapter implements HttpClientAdapter {
     } else if (options.path.startsWith('/workers') ||
         options.path == '/events/12/workers') {
       responseBody = jsonEncode({'data': workforceData(options)});
+    } else if (isEventListRequest && options.method == 'POST') {
+      includeTestEvent = true;
+      responseBody = '{"data":$_eventJson}';
     } else if (includeTestEvent && isEventListRequest) {
       responseBody = '{"data":[$_eventJson]}';
     } else if (isFinanceReportRequest) {

@@ -119,6 +119,9 @@ void main() {
       await enter(2, 'Lotus Hall');
       await enter(3, '240');
       await tap(find.widgetWithText(ElevatedButton, 'Create Event'));
+      expect(find.byType(EventWorkspaceScreen), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       final event = (await events.getEvents()).single;
       expect(event.eventDate, dayKey(indiaToday()));
       Future<void> entry(
@@ -306,6 +309,65 @@ void main() {
       expect((await read('/dashboard/workforce'))['outstanding'], '0.00');
       await checkClaims('8200.00', '20000.00', '28200.00');
       await profit();
+
+      // Exercise Events V2 with both protected history and a disposable booking.
+      await tap(find.byType(NavigationDestination).at(1));
+      await tester.enterText(find.byType(TextField), title);
+      await settle();
+      await tap(find.byTooltip('Manage $title'));
+      await label('Start Event');
+      await label('Start Event');
+      await label(title);
+      Future<void> transition(String action, String target) async {
+        await label(action);
+        await label(action);
+        expect((await events.getEvent(event.id)).status.value, target);
+      }
+
+      await transition('Complete Event', 'completed');
+      await label('Edit Event');
+      await enter(2, 'Updated venue');
+      await enter(3, '0');
+      await label('Save Changes');
+      final edited = await events.getEvent(event.id);
+      expect(edited.guestCount, 0);
+      expect(edited.venue, 'Updated venue');
+      expect(edited.status.value, 'completed');
+      await transition('Reopen Event', 'running');
+      await transition('Complete Event', 'completed');
+      await transition('Reopen Event', 'running');
+      await transition('Move Back to Upcoming', 'upcoming');
+      await profit();
+      await tap(find.byTooltip('Manage $title'));
+      await label('Delete Event');
+      await label('Delete Event');
+      expect(
+        find.textContaining('financial records or worker history'),
+        findsOneWidget,
+      );
+      expect((await events.getEvent(event.id)).venue, 'Updated venue');
+      await tester.pageBack();
+      await settle();
+      expect(find.text('Updated venue'), findsOneWidget);
+      await tap(find.byTooltip('Clear search'));
+      await label('Create Event');
+      await enter(0, 'Disposable booking');
+      await tap(find.byType(TextFormField).at(1));
+      await label('OK');
+      await enter(2, 'Test venue');
+      await enter(3, '1');
+      await tap(find.widgetWithText(ElevatedButton, 'Create Event'));
+      await tap(find.byTooltip('Manage Disposable booking'));
+      await label('Delete Event');
+      await label('Delete Event');
+      expect(find.byType(EventWorkspaceScreen), findsNothing);
+      expect(
+        (await events.getEvents()).where(
+          (e) => e.title == 'Disposable booking',
+        ),
+        isEmpty,
+      );
+      await shot('events-v2');
       await checkHistory(api);
       await tap(find.byIcon(Icons.logout));
       await login('qa_supervisor', supervisor);

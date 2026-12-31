@@ -97,6 +97,7 @@ class _FakeExpenseServiceContract implements ExpenseServiceContract {
 
 class _FakeProfitabilityServiceContract
     implements ProfitabilityServiceContract {
+  bool unavailable = false;
   Profitability profitability = const Profitability(
     eventId: 42,
     totalIncome: '1000.00',
@@ -110,6 +111,9 @@ class _FakeProfitabilityServiceContract
   Future<Profitability> getProfitability(int eventId) async {
     getCallCount++;
     lastRequestedEventId = eventId;
+    if (unavailable) {
+      throw const ApiException(message: "offline", statusCode: 503);
+    }
     return profitability;
   }
 }
@@ -154,6 +158,9 @@ class _FakeEventService implements EventServiceContract {
   }) {
     throw UnimplementedError();
   }
+
+  @override
+  Future<Event> updateEvent(Event updated) async => event = updated;
 
   @override
   Future<Event> updateStatus(int id, EventStatus status) async {
@@ -243,6 +250,75 @@ void main() {
       expect(service.getEventCallCount, 1);
     });
 
+    testWidgets(
+      'editing from the workspace updates its title and the list, then allows a reopen',
+      (tester) async {
+        final service = _FakeEventService(
+          _testEvent(status: EventStatus.completed),
+        );
+        final c = EventController(service);
+        await c.load();
+        await tester.pumpWidget(_buildTestApp(controller: c, eventId: 42));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Edit Event'));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byType(TextFormField).first,
+          'Reception updated',
+        );
+        await tester.pump();
+        await tester.tap(find.text('Save Changes'));
+        await tester.pumpAndSettle();
+        expect(find.text('Reception updated'), findsOneWidget);
+        expect(c.events.single.title, 'Reception updated');
+        await tester.tap(find.text('Reopen Event'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+        expect(service.updateStatusCallCount, 0);
+        await tester.tap(find.text('Reopen Event'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Reopen Event').last);
+        await tester.pumpAndSettle();
+        expect(c.events.single.status, EventStatus.running);
+        expect(find.text('Move Back to Upcoming'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'overview distinguishes failed data from zero and renders INR and estimates on retry',
+      (tester) async {
+        final profit = _FakeProfitabilityServiceContract()..unavailable = true;
+        final c = EventController(_FakeEventService(_testEvent()));
+        await tester.pumpWidget(
+          _buildTestApp(
+            controller: c,
+            eventId: 42,
+            profitabilityController: ProfitabilityController(
+              eventId: 42,
+              service: profit,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Unavailable'), findsNWidgets(3));
+        expect(find.text('₹0.00'), findsNothing);
+        profit.unavailable = false;
+        profit.profitability = const Profitability(
+          eventId: 42,
+          totalIncome: '1234567.89',
+          totalExpenses: '1234587.89',
+          netProfit: '-20.00',
+          hasEstimates: true,
+        );
+        await tester.tap(find.byIcon(Icons.refresh));
+        await tester.pumpAndSettle();
+        expect(find.text('₹12,34,567.89'), findsOneWidget);
+        expect(find.text('−₹20.00'), findsOneWidget);
+        expect(find.textContaining('estimated wages'), findsOneWidget);
+      },
+    );
+
     testWidgets('displays running status', (tester) async {
       final service = _FakeEventService(
         _testEvent(status: EventStatus.running),
@@ -287,6 +363,10 @@ void main() {
 
       await tester.tap(find.text('Start Event'));
       await tester.pumpAndSettle();
+      expect(find.textContaining('Wedding Reception').last, findsOneWidget);
+      expect(service.updateStatusCallCount, 0);
+      await tester.tap(find.widgetWithText(FilledButton, 'Start Event').last);
+      await tester.pumpAndSettle();
 
       expect(service.updateStatusCallCount, 1);
       expect(service.lastUpdatedEventId, 42);
@@ -312,6 +392,12 @@ void main() {
 
       await tester.tap(find.text('Complete Event'));
       await tester.pumpAndSettle();
+      expect(find.textContaining('Wedding Reception').last, findsOneWidget);
+      expect(service.updateStatusCallCount, 0);
+      await tester.tap(
+        find.widgetWithText(FilledButton, 'Complete Event').last,
+      );
+      await tester.pumpAndSettle();
 
       expect(service.updateStatusCallCount, 1);
       expect(service.lastUpdatedEventId, 42);
@@ -320,9 +406,7 @@ void main() {
       expect(find.text('Complete Event'), findsNothing);
     });
 
-    testWidgets('does not show a status action for a completed event', (
-      tester,
-    ) async {
+    testWidgets('offers reopening for a completed event', (tester) async {
       final service = _FakeEventService(
         _testEvent(status: EventStatus.completed),
       );
@@ -336,6 +420,7 @@ void main() {
 
       expect(find.text('Start Event'), findsNothing);
       expect(find.text('Complete Event'), findsNothing);
+      expect(find.text('Reopen Event'), findsOneWidget);
     });
 
     testWidgets('navigates workspace financial module slots', (tester) async {
@@ -405,7 +490,7 @@ void main() {
       await tester.tap(find.text('Profitability'));
       await tester.pumpAndSettle();
       expect(find.text('₹ 949.50'), findsOneWidget);
-      expect(profitabilityService.getCallCount, 1);
+      expect(profitabilityService.getCallCount, 2);
       expect(profitabilityService.lastRequestedEventId, 42);
 
       await tester.tap(find.text('Expenses'));
@@ -431,7 +516,7 @@ void main() {
 
       expect(find.text('Net Profit'), findsOneWidget);
       expect(find.text('₹ 899.50'), findsOneWidget);
-      expect(profitabilityService.getCallCount, 2);
+      expect(profitabilityService.getCallCount, 3);
       expect(profitabilityService.lastRequestedEventId, 42);
     });
 
@@ -465,16 +550,15 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      await tester.scrollUntilVisible(
-        find.text('Delete Event'),
-        500,
-        scrollable: find.byType(Scrollable).first,
-      );
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Delete Event'));
       await tester.pumpAndSettle();
 
       expect(
-        find.text('Are you sure you want to delete this event?'),
+        find.textContaining(
+          'Permanently delete “Wedding Reception” on 15 Sep 2026',
+        ),
         findsOneWidget,
       );
 
@@ -502,15 +586,12 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      await tester.scrollUntilVisible(
-        find.text('Delete Event'),
-        500,
-        scrollable: find.byType(Scrollable).first,
-      );
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Delete Event'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Delete'));
+      await tester.tap(find.text('Delete Event'));
       await tester.pumpAndSettle();
 
       expect(service.deleteEventCallCount, 1);
@@ -531,15 +612,12 @@ void main() {
 
       service.error = const ApiException(message: 'Unable to delete event');
 
-      await tester.scrollUntilVisible(
-        find.text('Delete Event'),
-        500,
-        scrollable: find.byType(Scrollable).first,
-      );
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Delete Event'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Delete'));
+      await tester.tap(find.text('Delete Event'));
       await tester.pumpAndSettle();
 
       expect(service.deleteEventCallCount, 1);
@@ -665,6 +743,9 @@ class _SlowEventService implements EventServiceContract {
   }) {
     throw UnimplementedError();
   }
+
+  @override
+  Future<Event> updateEvent(Event updated) async => updated;
 
   @override
   Future<Event> updateStatus(int id, EventStatus status) {

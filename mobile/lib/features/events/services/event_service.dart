@@ -62,6 +62,22 @@ class EventService implements EventServiceContract {
   }
 
   @override
+  Future<Event> updateEvent(Event event) async {
+    final response = await _apiClient.patch<Event>(
+      '/events/${event.id}',
+      ifMatch: event.updatedAt.toUtc().toIso8601String(),
+      data: {
+        'title': event.title,
+        'event_date': event.eventDate,
+        'venue': event.venue,
+        'guest_count': event.guestCount,
+      },
+      parser: (data) => Event.fromJson(Map<String, dynamic>.from(data as Map)),
+    );
+    return response.data;
+  }
+
+  @override
   Future<Event> updateStatus(int id, EventStatus status) async {
     final response = await _apiClient.patch<Event>(
       '/events/$id/status',

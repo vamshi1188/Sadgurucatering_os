@@ -209,6 +209,9 @@ class _FakeEventService implements EventServiceContract {
   }
 
   @override
+  Future<Event> updateEvent(Event updated) async => updated;
+
+  @override
   Future<Event> updateStatus(int id, EventStatus status) async {
     _throwIfNeeded();
 

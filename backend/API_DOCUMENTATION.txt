@@ -213,12 +213,15 @@ Event statuses are:
 - running
 - completed
 
-The normal lifecycle is:
-upcoming -> running -> completed
+Owners move events one step at a time in either direction.
+upcoming <-> running <-> completed
+
+Calendar dates never change status automatically. Owners and supervisors
+can read events. Writes require an owner with an active bearer session.
 
 POST /api/v1/events
 
-Authentication: Required.
+Authentication: Owner.
 
 Creates an event. The status is normally initialized by the backend as
 upcoming. The service only permits valid event status values.
@@ -315,11 +318,63 @@ Possible errors:
 - 500: unable to retrieve event
 
 
+PATCH /api/v1/events/{id}
+
+Authentication: Owner.
+
+Updates an event in any status. Supply a positive integer ID and a single
+JSON object containing one or more of the four fields below. Omitted fields
+keep their previous values. Nulls, duplicates, unknown fields and status are
+invalid. A guest count of zero is valid. Trimmed title and venue must each
+have 1–255 characters. Dates use YYYY-MM-DD from 1900 through 2100 inclusive.
+Guest count must be an integer in 0–2147483647.
+
+Example request
+PATCH /api/v1/events/42
+Content-Type: application/json
+If-Match: "2026-12-30T12:00:00Z"
+
+{
+  "title": "Wedding Reception",
+  "event_date": "2027-01-15",
+  "venue": "Kompally Convention Hall",
+  "guest_count": 800
+}
+
+Example response (HTTP 200)
+{
+  "data": {
+    "id": 42,
+    "title": "Wedding Reception",
+    "event_date": "2027-01-15",
+    "venue": "Kompally Convention Hall",
+    "guest_count": 800,
+    "status": "running",
+    "created_at": "2026-12-01T08:30:00Z",
+    "updated_at": "2026-12-31T09:00:01Z"
+  },
+  "meta": {}
+}
+
+The optional If-Match header contains the previous quoted RFC 3339 updated_at.
+Both V2 clients send it. On a 409 refresh and review the current event before
+resubmitting changes. Without a version, concurrent updates to different
+fields are merged and the last write to the same field wins. The event ID,
+created_at, status and linked records stay intact.
+
+Errors include HTTP 400 for invalid input, 401 for no valid session, 403 for
+insufficient rights, 404 for a missing event and 409 for a stale edit.
+
+
 DELETE /api/v1/events/{id}
 
-Authentication: Required.
+Authentication: Owner.
 
-Deletes an event and its associated income and expense entries.
+Permanently deletes only an unreferenced event. Migration 000013 replaces
+the original cascading income and expense foreign keys with RESTRICT.
+Regular assignments (including removed assignments), serving groups, worker
+payments through their assignments or groups, and owner claims remain protected.
+No linked data is removed. There is no force option.
 
 Usage:
 
@@ -332,12 +387,17 @@ Success: 204 No Content
 Possible errors:
 - 401: authentication required
 - 404: event not found or invalid event ID
+- 403: owner required
+- 409: linked financial records or worker history
 - 500: unable to delete event
+
+Example conflict (HTTP 409)
+{"error":{"code":"CONFLICT","message":"This event cannot be deleted because it contains financial records or worker history."}}
 
 
 PATCH /api/v1/events/{id}/status
 
-Authentication: Required.
+Authentication: Owner.
 
 Changes an event status. The request body must contain the target status.
 
@@ -361,13 +421,19 @@ Returns the updated event object.
 Allowed transitions:
 - upcoming -> running
 - running -> completed
+- running -> upcoming
+- completed -> running
 
-Completed events are immutable in the basic MVP flow. Reverse transitions and
-upcoming -> completed are rejected.
+Direct upcoming/completed transitions and same-state writes conflict.
+The update compares the status and updated_at read by the service. Reopening
+and completing only update status and updated_at. Dates, payroll, payments
+and financial entries are unchanged.
 
 Possible errors:
-- 400: invalid body, status, or status transition
+- 400: invalid body or unknown status
 - 401: authentication required
+- 403: owner required
+- 409: prohibited transition or concurrent change
 - 404: event not found or invalid event ID
 
 

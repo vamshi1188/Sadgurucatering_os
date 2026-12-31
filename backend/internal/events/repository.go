@@ -40,7 +40,7 @@ func (r *Repository) Create(
 		RETURNING
 			id,
 			title,
-			event_date,
+			event_date::text,
 			venue,
 			guest_count,
 			status,
@@ -73,7 +73,7 @@ func (r *Repository) List(ctx context.Context) ([]Event, error) {
 		SELECT
 			id,
 			title,
-			event_date,
+			event_date::text,
 			venue,
 			guest_count,
 			status,
@@ -128,7 +128,7 @@ func (r *Repository) GetByID(
 		SELECT
 			id,
 			title,
-			event_date,
+			event_date::text,
 			venue,
 			guest_count,
 			status,
@@ -156,49 +156,40 @@ func (r *Repository) GetByID(
 	return event, err
 }
 
-func (r *Repository) UpdateStatus(
-	ctx context.Context,
-	id int64,
-	status Status,
-) (Event, error) {
-	var event Event
+const returningEvent = ` RETURNING id,title,event_date::text,venue,guest_count,status,created_at,updated_at`
 
-	err := r.db.QueryRowContext(
-		ctx,
-		`
-		UPDATE events
-		SET
-			status = $2,
-			updated_at = NOW()
-		WHERE id = $1
-		RETURNING
-			id,
-			title,
-			event_date,
-			venue,
-			guest_count,
-			status,
-			created_at,
-			updated_at
-		`,
-		id,
-		status,
-	).Scan(
-		&event.ID,
-		&event.Title,
-		&event.EventDate,
-		&event.Venue,
-		&event.GuestCount,
-		&event.Status,
-		&event.CreatedAt,
-		&event.UpdatedAt,
-	)
-
+func scanUpdate(row *sql.Row) (Event, error) {
+	var e Event
+	err := row.Scan(&e.ID, &e.Title, &e.EventDate, &e.Venue, &e.GuestCount, &e.Status, &e.CreatedAt, &e.UpdatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
-		return Event{}, ErrNotFound
+		return Event{}, ErrConflict
 	}
+	return e, err
+}
 
+func (r *Repository) Update(ctx context.Context, id int64, input UpdateInput) (Event, error) {
+	event, err := scanUpdate(r.db.QueryRowContext(ctx, `
+        UPDATE events SET title=coalesce($2,title), event_date=coalesce($3::date,event_date),
+            venue=coalesce($4,venue),guest_count=coalesce($5,guest_count),updated_at=clock_timestamp()
+        WHERE id=$1 AND ($6::timestamptz IS NULL OR updated_at=$6)`+returningEvent,
+		id, input.Title, input.EventDate, input.Venue, input.GuestCount, input.Expected))
+	if errors.Is(err, ErrConflict) {
+		if input.Expected == nil {
+			return Event{}, ErrNotFound
+		}
+		if _, readErr := r.GetByID(ctx, id); readErr != nil {
+			return Event{}, readErr
+		}
+	}
 	return event, err
+}
+
+// Compare the version as well as the previous status to catch reopen cycles.
+func (r *Repository) UpdateStatus(ctx context.Context, current Event, status Status) (Event, error) {
+	return scanUpdate(r.db.QueryRowContext(ctx, `
+        UPDATE events SET status = $2, updated_at = clock_timestamp()
+        WHERE id = $1 AND status = $3 AND updated_at = $4`+returningEvent,
+		current.ID, status, current.Status, current.UpdatedAt))
 }
 
 func (r *Repository) Delete(ctx context.Context, id int64) error {

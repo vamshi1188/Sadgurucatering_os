@@ -49,6 +49,21 @@ void main() {
         request.response.write(
           jsonEncode({'data': _eventJson(3, 'Wedding Reception', 'upcoming')}),
         );
+      } else if (path == '/events/1' && request.method == 'PATCH') {
+        expect(request.headers.value('If-Match'), '"2026-09-03T10:00:00.000Z"');
+        final data = jsonDecode(await utf8.decoder.bind(request).join()) as Map;
+        expect(data, {
+          'title': 'Changed',
+          'venue': 'Sadguru Function Hall',
+          'event_date': '2026-09-05',
+          'guest_count': 0,
+        });
+        request.response.headers.contentType = ContentType.json;
+        request.response.write(
+          jsonEncode({
+            'data': {..._eventJson(1, 'Changed', 'upcoming'), 'guest_count': 0},
+          }),
+        );
       } else if (path == '/events/1/status' && request.method == 'PATCH') {
         final body = await utf8.decoder.bind(request).join();
         final payload = jsonDecode(body) as Map<String, dynamic>;
@@ -115,6 +130,16 @@ void main() {
     expect(event.id, 3);
     expect(event.title, 'Wedding Reception');
     expect(event.status, EventStatus.upcoming);
+  });
+
+  test('edit sends the version and event details without a status', () async {
+    final service = createService();
+    final original = await service.getEvent(1);
+    final edited = await service.updateEvent(
+      original.copyWith(title: 'Changed', guestCount: 0),
+    );
+    expect(edited.guestCount, 0);
+    expect(edited.title, 'Changed');
   });
 
   test('updateStatus sends the backend status payload', () async {

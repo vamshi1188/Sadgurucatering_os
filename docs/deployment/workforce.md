@@ -1,4 +1,4 @@
-# Workforce and Mobile Dashboard 2.0 rollout
+# Workforce, Dashboard and Events V2 rollout
 
 This guide is for the release operator. Run local verification against synthetic data. The EC2 steps require explicit production authorization and a reviewed main commit. Keep the existing database, Compose project, overrides, proxy configuration and secrets. See the [operator guide](../modules/workforce.md).
 
@@ -9,14 +9,17 @@ Use the single row in `schema_migrations` for version and dirty state. `schema_m
 | Starting state | Action |
 | --- | --- |
 | New empty database | Apply every migration from the release image and bootstrap the owner in private configuration. |
-| Clean 8 | Review manual labour expenses for possible duplicate historical costs before enabling wage recognition. Rehearse 9, 10, 11 and 12 in order. |
-| Clean 9 | Rehearse 10, 11 and 12. |
-| Clean 10 | Rehearse 11 and 12 and verify no personal payments were accepted during an interrupted rollout. |
-| Clean 11 | Rehearse migration 12. |
-| Clean 12 | Verify the release matches the schema. Running up again is safe. |
+| Clean 8 | Review manual labour expenses for possible duplicate historical costs before enabling wage recognition. Rehearse 9 through 13 in order. |
+| Clean 9 | Rehearse 10 through 13. |
+| Clean 10 | Rehearse 11 through 13 and verify no personal payments were accepted during an interrupted rollout. |
+| Clean 11 | Rehearse 12 and 13. |
+| Clean 12 | Rehearse 13 with existing income and expenses. |
+| Clean 13 | Verify the release matches the schema. Running up again is safe. |
 | Dirty, missing cursor on populated database, earlier than 8 or newer than this release | Stop. Investigate the actual schema and migration history on a restored copy. Never force a version. |
 
 Migration 9 adds addresses, soft removal, current assignments and the wage-aware expense view. Migration 10 introduces two payer codes, serving groups, group history and payments. Regular and serving synthetic expense IDs use separate negative ranges. Migration 11 adds expense attribution, personal claims, allocations, reversals and idempotency records. Existing expenses and payments retain their unknown payers. Migration 12 adds durable income request identities, including tombstones for deleted income, without rewriting existing income.
+
+Migration 13 replaces both event finance cascades with validated restrictive foreign keys. The two ALTER TABLE statements take locks during validation. Budget a write pause and rehearse with representative table sizes. Confirm the constraints on a restored copy before opening access to either client. Existing clients that request deletion of a linked event now receive HTTP 409.
 
 Keep writes paused across all new migrations. The trigger for personal payment claims arrives in 11. If upgrading a database that has already used 10, reconcile any non-null payment payers against claims before opening access. Historical manual labour expenses are never automatically removed. Investigate duplicates with the owner.
 
@@ -59,7 +62,7 @@ Use Bash, Docker, Go, Flutter and an Android SDK. Run in a clean checkout from t
 docker compose config --quiet
 ~~~
 
-With the database URLs unset the Go integration tests skip. `TestWorkforceUpgrade` exercises the 8 → 9 → 11 → 12 path with historical transactions, both rollback guards and a clean round trip without new data. `TestDashboardAccountingJourney` uses authenticated HTTP against a freshly migrated schema. The owner and wage tests cover concurrent allocations, duplicate payments, conflicting retries and dated balances. The test databases require empty public schemas. Do not point these variables at application databases.
+With the database URLs unset the Go integration tests skip. `TestWorkforceUpgrade` exercises the 8 → 9 → 11 → 12 → 13 path with historical transactions, rollback guards and a clean round trip without new data. `TestDashboardAccountingJourney` uses authenticated HTTP against a freshly migrated schema. The owner and wage tests cover concurrent allocations, duplicate payments, conflicting retries and dated balances. The test databases require empty public schemas. Do not point these variables at application databases.
 
 ## Back up and rehearse restoration
 
@@ -84,7 +87,7 @@ schema_state() {
 before=$(schema_state)
 printf 'Current schema %s\n' "$before"
 case "$before" in
-  '8|f'|'9|f'|'10|f'|'11|f'|'12|f') ;;
+  '8|f'|'9|f'|'10|f'|'11|f'|'12|f'|'13|f') ;;
   *) exit 1 ;;
 esac
 previous=$(git rev-parse HEAD)
@@ -128,13 +131,22 @@ git switch main
 git merge --ff-only "$release"
 test "$(git rev-parse HEAD)" = "$release"
 docker compose config --quiet
-docker compose build backend
+docker compose build backend frontend
 docker compose up -d --no-deps --wait backend
-test "$(schema_state)" = '12|f'
+test "$(schema_state)" = '13|f'
+protected=$(docker compose exec -T postgres sh -ec 'psql -XAt -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
+SELECT count(DISTINCT conrelid) FROM pg_constraint
+ WHERE confrelid='events'::regclass AND contype='f'
+   AND confdeltype='r' AND convalidated
+   AND conrelid IN ('event_income'::regclass, 'event_expenses'::regclass,
+                    'event_workers'::regclass, 'serving_groups'::regclass, 'owner_claims'::regclass);
+SQL
+)
+test "$protected" = 5
 docker compose ps backend
 curl -fsS http://127.0.0.1:8080/api/v1/health
-docker compose exec -T frontend nginx -s reload
-curl -fsS http://127.0.0.1:3000/api/v1/health
+docker compose up -d --no-deps --wait frontend
+curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:3000/api/v1/health
 ~~~
 
 The API applies migrations before accepting traffic. The image also provides `/app/migrate up` for isolated verification with an explicitly supplied `DATABASE_URL`. The command does not infer its target from the API config. Do not run separate concurrent migrations. Verify both API and proxy health return `data.status` equal to `ok`. Verify the approved public HTTPS endpoint.
@@ -182,6 +194,16 @@ adb -s "$serial" install -r --user 0 build/app/outputs/flutter-apk/app-debug.apk
 adb -s "$serial" shell am start -n com.sadgurucatering.sadguru_catering.dashboardqa/com.sadgurucatering.sadguru_catering.MainActivity
 ~~~
 
+For a live Flutter service check against the isolated Go instance, use the private QA file described below. Run from `mobile/`. This test creates and deletes only its own temporary event.
+
+~~~bash
+read -r -p "Private QA JSON file path " qa_defines
+flutter test test/integration/live_events_test.dart \
+  --dart-define=APP_ENV=development \
+  --dart-define=API_BASE_URL="http://127.0.0.1:$port/api/v1" \
+  --dart-define-from-file="$qa_defines"
+~~~
+
 The automated journey in `mobile/integration_test/dashboard_journey_test.dart` requires an empty test event list and temporary active accounts `admin` and `qa_supervisor` with the corresponding roles. Set `QA_OWNER` and `QA_SUPERVISOR` in a private Dart define JSON file outside the repository. Use one-time test passwords only. The integration APK contains these test values, so build and reinstall the standard debug APK afterwards.
 
 ~~~bash
@@ -212,4 +234,4 @@ The debug output is `mobile/build/app/outputs/flutter-apk/app-debug.apk`. Releas
 
 Stop writes on a migration or reconciliation failure. Save the schema state, image and commit identifiers and a protected incident backup. Never force a dirty cursor, remove volumes, erase intent storage or restore over newer payments. A failed down migration may mark the cursor dirty even when data loss was prevented.
 
-Version 12 refuses a downgrade when income retry history exists. Version 11 refuses a downgrade after attribution or claims exist. Version 10 refuses to discard serving groups or payment funding and audit history. Version 9 protects addresses and soft removals. The previous API image may lack newer migration sources, and older clients cannot record the new payer information. Keep the database at its highest clean version. Prefer a reviewed forward fix. Only revert application code after verifying compatibility and migration startup on the restored copy. If database recovery is unavoidable, restore separately, reconcile every write after the backup and obtain operator approval before switching traffic.
+Version 13 refuses to restore cascades when any event exists. Keep its protections in place during application rollback. Version 12 refuses a downgrade when income retry history exists. Version 11 refuses a downgrade after attribution or claims exist. Version 10 refuses to discard serving groups or payment funding and audit history. Version 9 protects addresses and soft removals. The previous API image may lack newer migration sources, and older clients cannot record the new payer information. Keep the database at its highest clean version. Prefer a reviewed forward fix. Only revert application code after verifying compatibility and migration startup on the restored copy. If database recovery is unavoidable, restore separately, reconcile every write after the backup and obtain operator approval before switching traffic.

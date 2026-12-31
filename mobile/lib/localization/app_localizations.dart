@@ -2670,6 +2670,240 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Original financial record confirmed.'**
   String get financeRecoverySuccess;
+
+  /// No description provided for @eventEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Event'**
+  String get eventEdit;
+
+  /// No description provided for @eventSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Changes'**
+  String get eventSave;
+
+  /// No description provided for @eventView.
+  ///
+  /// In en, this message translates to:
+  /// **'View Event'**
+  String get eventView;
+
+  /// No description provided for @eventReopen.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen Event'**
+  String get eventReopen;
+
+  /// No description provided for @eventMoveBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Move Back to Upcoming'**
+  String get eventMoveBack;
+
+  /// No description provided for @eventManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage {name}'**
+  String eventManage(Object name);
+
+  /// No description provided for @eventConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'{action}?'**
+  String eventConfirm(Object action);
+
+  /// No description provided for @eventTransition.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” will move to {status}. Financial records, worker assignments and payments will be preserved.'**
+  String eventTransition(Object name, Object status);
+
+  /// No description provided for @eventDeleteWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Permanently delete “{name}” on {date}? This cannot be undone.'**
+  String eventDeleteWarning(Object date, Object name);
+
+  /// No description provided for @eventProtected.
+  ///
+  /// In en, this message translates to:
+  /// **'This event cannot be deleted because it contains financial records or worker history.'**
+  String get eventProtected;
+
+  /// No description provided for @eventConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'The event has changed. Refresh and review it before trying again.'**
+  String get eventConflict;
+
+  /// No description provided for @eventSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes saved.'**
+  String get eventSaved;
+
+  /// No description provided for @eventCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Event created.'**
+  String get eventCreated;
+
+  /// No description provided for @eventDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Event deleted.'**
+  String get eventDeleted;
+
+  /// No description provided for @eventDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard unsaved changes?'**
+  String get eventDiscard;
+
+  /// No description provided for @eventDiscardAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get eventDiscardAction;
+
+  /// No description provided for @eventKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get eventKeep;
+
+  /// No description provided for @eventInvalidText.
+  ///
+  /// In en, this message translates to:
+  /// **'Use 1–255 valid characters.'**
+  String get eventInvalidText;
+
+  /// No description provided for @eventSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by title, venue or ID'**
+  String get eventSearch;
+
+  /// No description provided for @eventAllDates.
+  ///
+  /// In en, this message translates to:
+  /// **'All dates'**
+  String get eventAllDates;
+
+  /// No description provided for @eventSort.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort events'**
+  String get eventSort;
+
+  /// No description provided for @eventRecommended.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended'**
+  String get eventRecommended;
+
+  /// No description provided for @eventNewest.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest date first'**
+  String get eventNewest;
+
+  /// No description provided for @eventOldest.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest date first'**
+  String get eventOldest;
+
+  /// No description provided for @eventRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently created'**
+  String get eventRecent;
+
+  /// No description provided for @eventLargest.
+  ///
+  /// In en, this message translates to:
+  /// **'Most guests first'**
+  String get eventLargest;
+
+  /// No description provided for @eventNameSort.
+  ///
+  /// In en, this message translates to:
+  /// **'Name A–Z'**
+  String get eventNameSort;
+
+  /// No description provided for @eventResults.
+  ///
+  /// In en, this message translates to:
+  /// **'{shown} of {total}'**
+  String eventResults(Object shown, Object total);
+
+  /// No description provided for @eventReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset filters'**
+  String get eventReset;
+
+  /// No description provided for @eventNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No events match these filters.'**
+  String get eventNoMatches;
+
+  /// No description provided for @eventOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Past date · still upcoming'**
+  String get eventOverdue;
+
+  /// No description provided for @eventRunningGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Running now'**
+  String get eventRunningGroup;
+
+  /// No description provided for @eventCompletedGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed events'**
+  String get eventCompletedGroup;
+
+  /// No description provided for @eventGuests.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} guests'**
+  String eventGuests(Object count);
+
+  /// No description provided for @eventAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned workers'**
+  String get eventAssigned;
+
+  /// No description provided for @eventProfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded profit'**
+  String get eventProfit;
+
+  /// No description provided for @eventUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get eventUnavailable;
+
+  /// No description provided for @eventClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get eventClear;
+
+  /// No description provided for @eventStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t refresh. Showing the last available details.'**
+  String get eventStale;
 }
 
 class _AppLocalizationsDelegate

@@ -178,6 +178,11 @@ func TestWorkforceUpgrade(t *testing.T) {
 		verifyHistory()
 		checkCosts()
 	}
+	var protected int
+	if err := db.QueryRow(`SELECT count(*) FROM pg_constraint WHERE confrelid='events'::regclass AND confdeltype='r' AND convalidated`).Scan(&protected); err != nil || protected != 5 {
+		t.Fatalf("expected all five event references to restrict deletion: %d, %v", protected, err)
+	}
+	refuse("000013_protect_event_finance.down.sql", "SELECT 1", "Cannot restore cascading deletion")
 	refuse("000012_income_requests.down.sql",
 		"INSERT INTO income_requests(request_id,fingerprint,income_id) VALUES ('21000000-0000-4000-8000-000000000002',decode(repeat('ab',32),'hex'),1)",
 		"income retry history exists")

@@ -167,10 +167,20 @@ class ApiClient {
 
   Future<ApiResponse<T>> patch<T>(
     String path, {
+    String? ifMatch,
     Object? data,
     T Function(dynamic data)? parser,
   }) {
-    return _request(() => _dio.patch<dynamic>(path, data: data), parser);
+    return _request(
+      () => _dio.patch<dynamic>(
+        path,
+        data: data,
+        options: ifMatch == null
+            ? null
+            : Options(headers: {'If-Match': '"$ifMatch"'}),
+      ),
+      parser,
+    );
   }
 
   Future<void> delete(String path) async {

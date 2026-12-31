@@ -9,8 +9,11 @@ import { useAuth } from "../auth/useAuth";
 
 export function LoginPage() {
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { login, mustChangePassword, changePassword, logout, loading } =
+    useAuth();
 
+  const [username, setUsername] = useState("");
+  const [replacement, setReplacement] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -22,13 +25,20 @@ export function LoginPage() {
     setSubmitting(true);
 
     try {
-      await login(password);
+      if (mustChangePassword) await changePassword(password, replacement);
+      else await login(username.trim(), password);
+      setPassword("");
+      setReplacement("");
       navigate("/", { replace: true });
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
-        setError("Invalid password.");
+        setError("Invalid username or password.");
       } else {
-        setError("Unable to sign in. Please try again.");
+        setError(
+          err instanceof ApiError
+            ? err.message
+            : "Unable to sign in. Please try again.",
+        );
       }
     } finally {
       setSubmitting(false);
@@ -40,10 +50,29 @@ export function LoginPage() {
       <Card>
         <div className="login-content">
           <h1>Sadguru Catering OS</h1>
-          <p>Sign in to continue.</p>
+          <p>
+            {mustChangePassword
+              ? "Change your password to continue."
+              : "Sign in to continue."}
+          </p>
 
           <form onSubmit={handleSubmit}>
-            <label htmlFor="password">Password</label>
+            {!mustChangePassword && (
+              <>
+                <label htmlFor="username">Username</label>
+                <Input
+                  id="username"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  autoComplete="username"
+                  disabled={submitting}
+                  required
+                />
+              </>
+            )}
+            <label htmlFor="password">
+              {mustChangePassword ? "Current password" : "Password"}
+            </label>
 
             <Input
               id="password"
@@ -56,6 +85,28 @@ export function LoginPage() {
               disabled={submitting}
             />
 
+            {mustChangePassword && (
+              <>
+                <label htmlFor="replacement">New password</label>
+                <Input
+                  id="replacement"
+                  type="password"
+                  autoComplete="new-password"
+                  value={replacement}
+                  onChange={(e) => setReplacement(e.target.value)}
+                  required
+                  disabled={submitting}
+                />
+                <Button
+                  variant="secondary"
+                  type="button"
+                  onClick={() => void logout()}
+                  disabled={submitting}
+                >
+                  Sign out
+                </Button>
+              </>
+            )}
             {error && (
               <p role="alert" className="login-error">
                 {error}
@@ -64,9 +115,13 @@ export function LoginPage() {
 
             <Button
               type="submit"
-              disabled={submitting || password.length === 0}
+              disabled={loading || submitting || password.length === 0}
             >
-              {submitting ? "Signing in..." : "Sign in"}
+              {submitting
+                ? "Please wait…"
+                : mustChangePassword
+                  ? "Change password"
+                  : "Sign in"}
             </Button>
           </form>
         </div>

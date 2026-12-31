@@ -167,7 +167,7 @@ func TestCORSAllowsBearerAndUserManagementMethods(t *testing.T) {
 	if recorder.Header().Get("Access-Control-Allow-Origin") != "https://example.test" {
 		t.Fatal("configured origin was not allowed")
 	}
-	if recorder.Header().Get("Access-Control-Allow-Headers") != "Content-Type, Authorization" {
+	if recorder.Header().Get("Access-Control-Allow-Headers") != "Content-Type, Authorization, If-Match" {
 		t.Fatal("Authorization header was not allowed")
 	}
 	if recorder.Header().Get("Access-Control-Allow-Methods") != "GET, POST, PATCH, DELETE, OPTIONS" {

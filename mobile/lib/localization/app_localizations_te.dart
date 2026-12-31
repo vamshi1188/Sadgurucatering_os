@@ -1373,4 +1373,136 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get financeRecoverySuccess => 'అసలు ఆర్థిక నమోదు ధృవీకరించబడింది.';
+
+  @override
+  String get eventEdit => 'ఈవెంట్‌ను సవరించండి';
+
+  @override
+  String get eventSave => 'మార్పులను సేవ్ చేయండి';
+
+  @override
+  String get eventView => 'ఈవెంట్ చూడండి';
+
+  @override
+  String get eventReopen => 'ఈవెంట్‌ను మళ్లీ తెరవండి';
+
+  @override
+  String get eventMoveBack => 'రాబోయే ఈవెంట్‌గా మార్చండి';
+
+  @override
+  String eventManage(Object name) {
+    return '$name నిర్వహణ';
+  }
+
+  @override
+  String eventConfirm(Object action) {
+    return '$action?';
+  }
+
+  @override
+  String eventTransition(Object name, Object status) {
+    return '“$name” స్థితి $statusగా మారుతుంది. ఆర్థిక రికార్డులు, కార్మికుల కేటాయింపులు, చెల్లింపులు అలాగే ఉంటాయి.';
+  }
+
+  @override
+  String eventDeleteWarning(Object date, Object name) {
+    return '$date నాటి “$name” ఈవెంట్‌ను శాశ్వతంగా తొలగించాలా? ఈ చర్యను రద్దు చేయలేరు.';
+  }
+
+  @override
+  String get eventProtected =>
+      'ఆర్థిక లావాదేవీలు లేదా కార్మికుల చరిత్ర ఉన్నందున ఈ ఈవెంట్‌ను తొలగించలేరు.';
+
+  @override
+  String get eventConflict =>
+      'ఈవెంట్ మారింది. మళ్లీ ప్రయత్నించే ముందు రిఫ్రెష్ చేసి పరిశీలించండి.';
+
+  @override
+  String get eventSaved => 'మార్పులు సేవ్ అయ్యాయి.';
+
+  @override
+  String get eventCreated => 'ఈవెంట్ సృష్టించబడింది.';
+
+  @override
+  String get eventDeleted => 'ఈవెంట్ తొలగించబడింది.';
+
+  @override
+  String get eventDiscard => 'సేవ్ చేయని మార్పులను వదిలేయాలా?';
+
+  @override
+  String get eventDiscardAction => 'వదిలేయండి';
+
+  @override
+  String get eventKeep => 'సవరణ కొనసాగించండి';
+
+  @override
+  String get eventInvalidText => '1–255 చెల్లుబాటు అయ్యే అక్షరాలను వాడండి.';
+
+  @override
+  String get eventSearch => 'పేరు, వేదిక లేదా ఐడీతో వెతకండి';
+
+  @override
+  String get eventAllDates => 'అన్ని తేదీలు';
+
+  @override
+  String get eventSort => 'ఈవెంట్ల క్రమం';
+
+  @override
+  String get eventRecommended => 'సూచించిన క్రమం';
+
+  @override
+  String get eventNewest => 'కొత్త తేదీ ముందు';
+
+  @override
+  String get eventOldest => 'పాత తేదీ ముందు';
+
+  @override
+  String get eventRecent => 'ఇటీవల సృష్టించినవి';
+
+  @override
+  String get eventLargest => 'అతిథులు ఎక్కువగా ఉన్నవి ముందు';
+
+  @override
+  String get eventNameSort => 'పేరు ప్రకారం';
+
+  @override
+  String eventResults(Object shown, Object total) {
+    return 'మొత్తం $totalలో $shown';
+  }
+
+  @override
+  String get eventReset => 'ఫిల్టర్లను తీసివేయండి';
+
+  @override
+  String get eventNoMatches => 'ఈ ఫిల్టర్లకు సరిపడే ఈవెంట్లు లేవు.';
+
+  @override
+  String get eventOverdue => 'తేదీ దాటినా ఇంకా ప్రారంభం కానివి';
+
+  @override
+  String get eventRunningGroup => 'ప్రస్తుతం జరుగుతున్నవి';
+
+  @override
+  String get eventCompletedGroup => 'ముగిసిన ఈవెంట్లు';
+
+  @override
+  String eventGuests(Object count) {
+    return '$count మంది అతిథులు';
+  }
+
+  @override
+  String get eventAssigned => 'కేటాయించిన కార్మికులు';
+
+  @override
+  String get eventProfit => 'నమోదైన లాభం';
+
+  @override
+  String get eventUnavailable => 'అందుబాటులో లేదు';
+
+  @override
+  String get eventClear => 'శోధనను తీసివేయండి';
+
+  @override
+  String get eventStale =>
+      'రిఫ్రెష్ చేయలేకపోయాము. చివరిగా అందిన వివరాలు కనిపిస్తున్నాయి.';
 }
