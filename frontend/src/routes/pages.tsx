@@ -142,7 +142,7 @@ export function DashboardPage() {
           </button>
 
           <Link className="button-link" to="/events">
-            New event <span>+</span>
+            View events <span>→</span>
           </Link>
         </div>
       </section>

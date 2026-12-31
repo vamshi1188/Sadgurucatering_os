@@ -303,6 +303,11 @@ func (r *Router) ServeHTTP(
 
 	if r.events != nil &&
 		strings.HasPrefix(req.URL.Path, "/api/v1/events/") {
+		if req.Method == http.MethodPatch && r.auth != nil && !strings.Contains(strings.TrimPrefix(req.URL.Path, "/api/v1/events/"), "/") {
+			r.auth.RequireOwner(http.HandlerFunc(r.events.Update)).ServeHTTP(w, req)
+			return
+		}
+
 		if req.Method == http.MethodDelete && r.auth != nil {
 			r.auth.RequireOwner(
 				http.HandlerFunc(r.events.Delete),

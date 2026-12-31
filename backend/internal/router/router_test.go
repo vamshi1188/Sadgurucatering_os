@@ -597,6 +597,7 @@ func TestSupervisorCannotWriteThroughBusinessOrUserRoutes(t *testing.T) {
 	}{
 		{http.MethodGet, "/api/v1/users", ""},
 		{http.MethodPost, "/api/v1/events", `{}`},
+		{http.MethodPatch, "/api/v1/events/123", `{"guest_count":0}`},
 		{http.MethodPatch, "/api/v1/events/123/status", `{"status":"running"}`},
 		{http.MethodDelete, "/api/v1/events/123", ""},
 		{http.MethodPost, "/api/v1/events/123/income", `{}`},

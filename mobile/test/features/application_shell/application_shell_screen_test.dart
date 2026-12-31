@@ -203,6 +203,48 @@ void main() {
     expect(find.text('No users available'), findsOneWidget);
   });
 
+  testWidgets(
+    'Events opens the calendar and opens the new workspace after a single creation',
+    (tester) async {
+      final calls = <String>[];
+      await tester.pumpWidget(
+        SadguruApp(
+          config: config,
+          apiClient: createTestApiClient(
+            onRequest: (r) => calls.add('${r.method} ${r.path}'),
+          ),
+          initialAuthenticationState: authenticatedOwner,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Events'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Open calendar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Event calendar'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Create Event'));
+      await tester.pumpAndSettle();
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.first, 'Wedding Reception');
+      await tester.tap(fields.at(1));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      await tester.enterText(fields.at(2), 'Sadguru Function Hall');
+      await tester.enterText(fields.at(3), '500');
+      await tester.tap(find.byType(ElevatedButton));
+      await tester.pumpAndSettle();
+      expect(find.text('Event Workspace'), findsOneWidget);
+      expect(calls.where((v) => v == 'POST /events'), hasLength(1));
+      expect(calls, contains('GET /events/42'));
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Wedding Reception'), findsOneWidget);
+    },
+  );
+
   testWidgets('opens event details when an event is tapped', (tester) async {
     final apiClient = createTestApiClient(includeTestEvent: true);
 

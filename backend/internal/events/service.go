@@ -2,6 +2,7 @@ package events
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -42,33 +43,61 @@ func (s *Service) Create(
 	)
 }
 
+// A nil field means omitted. Explicit nulls are rejected by the HTTP decoder.
+type UpdateInput struct {
+	Title      *string
+	EventDate  *string
+	Venue      *string
+	GuestCount *int
+	Expected   *time.Time
+}
+
+type validationError string
+
+func (v validationError) Error() string { return string(v) }
+
+var ErrConflict = errors.New("event changed")
+
+func validateFields(input *UpdateInput) error {
+	if input.Title == nil && input.Venue == nil && input.EventDate == nil && input.GuestCount == nil {
+		return validationError("Supply at least one event field")
+	}
+	for _, field := range []*string{input.Title, input.Venue} {
+		if field == nil {
+			continue
+		}
+		v := strings.TrimSpace(*field)
+		if v == "" || utf8.RuneCountInString(v) > 255 || strings.ContainsRune(v, 0) {
+			return validationError("Title and venue must each contain 1 to 255 characters")
+		}
+		*field = v
+	}
+	if input.EventDate != nil {
+		d, err := time.Parse(time.DateOnly, *input.EventDate)
+		if err != nil || d.Year() < 1900 || d.Year() > 2100 {
+			return validationError("event_date must be a valid YYYY-MM-DD date from 1900 to 2100")
+		}
+	}
+	if input.GuestCount != nil && (*input.GuestCount < 0 || *input.GuestCount > 2147483647) {
+		return validationError("guest_count must be between 0 and 2147483647")
+	}
+	return nil
+}
+
+func (s *Service) Update(ctx context.Context, id int64, input UpdateInput) (Event, error) {
+	if id <= 0 {
+		return Event{}, validationError("Invalid event ID")
+	}
+	if err := validateFields(&input); err != nil {
+		return Event{}, err
+	}
+	return s.repository.Update(ctx, id, input)
+}
+
 func (s *Service) validateCreateInput(input *CreateInput) error {
-	input.Title = strings.TrimSpace(input.Title)
-	input.Venue = strings.TrimSpace(input.Venue)
-
-	if utf8.RuneCountInString(input.Title) > 255 || utf8.RuneCountInString(input.Venue) > 255 || strings.ContainsRune(input.Title+input.Venue, 0) {
-		return fmt.Errorf("invalid title or venue")
-	}
-	if input.GuestCount > 2147483647 {
-		return fmt.Errorf("guest count too large")
-	}
-	if input.Title == "" {
-		return fmt.Errorf("title is required")
-	}
-
-	if input.EventDate == "" {
-		return fmt.Errorf("event_date is required")
-	}
-	if d, err := time.Parse("2006-01-02", input.EventDate); err != nil || d.Year() < 1900 || d.Year() > 2100 {
-		return fmt.Errorf("event_date must be a valid date in YYYY-MM-DD format")
-	}
-
-	if input.Venue == "" {
-		return fmt.Errorf("venue is required")
-	}
-
-	if input.GuestCount < 0 {
-		return fmt.Errorf("guest_count must be greater than or equal to zero")
+	fields := UpdateInput{Title: &input.Title, Venue: &input.Venue, EventDate: &input.EventDate, GuestCount: &input.GuestCount}
+	if err := validateFields(&fields); err != nil {
+		return err
 	}
 
 	if input.Status == "" {
@@ -76,7 +105,7 @@ func (s *Service) validateCreateInput(input *CreateInput) error {
 	}
 
 	if !input.Status.Valid() {
-		return fmt.Errorf(
+		return validationError(
 			"status must be one of upcoming, running, completed",
 		)
 	}
@@ -105,7 +134,7 @@ func (s *Service) UpdateStatus(
 	}
 
 	if !status.Valid() {
-		return Event{}, fmt.Errorf(
+		return Event{}, validationError(
 			"status must be one of upcoming, running, completed",
 		)
 	}
@@ -116,14 +145,10 @@ func (s *Service) UpdateStatus(
 	}
 
 	if !validStatusTransition(event.Status, status) {
-		return Event{}, fmt.Errorf(
-			"invalid status transition from %s to %s",
-			event.Status,
-			status,
-		)
+		return Event{}, fmt.Errorf("invalid status transition from %s to %s: %w", event.Status, status, ErrConflict)
 	}
 
-	return s.repository.UpdateStatus(ctx, id, status)
+	return s.repository.UpdateStatus(ctx, event, status)
 }
 
 func (s *Service) Delete(ctx context.Context, id int64) error {
@@ -142,9 +167,9 @@ func validStatusTransition(
 	case StatusUpcoming:
 		return to == StatusRunning
 	case StatusRunning:
-		return to == StatusCompleted
+		return to == StatusCompleted || to == StatusUpcoming
 	case StatusCompleted:
-		return false
+		return to == StatusRunning
 	default:
 		return false
 	}

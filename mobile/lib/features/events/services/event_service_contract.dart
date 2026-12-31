@@ -13,6 +13,8 @@ abstract interface class EventServiceContract {
     required int guestCount,
   });
 
+  Future<Event> updateEvent(Event event);
+
   Future<Event> updateStatus(int id, EventStatus status);
 
   Future<void> deleteEvent(int id);

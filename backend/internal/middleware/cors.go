@@ -19,7 +19,7 @@ func CORS(allowedOrigin string) Middleware {
 
 			w.Header().Set(
 				"Access-Control-Allow-Headers",
-				"Content-Type, Authorization",
+				"Content-Type, Authorization, If-Match",
 			)
 
 			w.Header().Set(

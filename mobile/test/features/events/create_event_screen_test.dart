@@ -43,6 +43,9 @@ class _FakeEventService implements EventServiceContract {
   Future<Event> getEvent(int id) async => throw UnimplementedError();
 
   @override
+  Future<Event> updateEvent(Event updated) async => updated;
+
+  @override
   Future<Event> updateStatus(int id, EventStatus status) async =>
       throw UnimplementedError();
 

@@ -39,6 +39,8 @@ func TestValidStatusTransition(t *testing.T) {
 		to   Status
 		want bool
 	}{
+		{"running to running", StatusRunning, StatusRunning, false},
+		{"completed to completed", StatusCompleted, StatusCompleted, false},
 		{
 			name: "upcoming to running",
 			from: StatusUpcoming,
@@ -61,13 +63,13 @@ func TestValidStatusTransition(t *testing.T) {
 			name: "running to upcoming",
 			from: StatusRunning,
 			to:   StatusUpcoming,
-			want: false,
+			want: true,
 		},
 		{
 			name: "completed to running",
 			from: StatusCompleted,
 			to:   StatusRunning,
-			want: false,
+			want: true,
 		},
 		{
 			name: "completed to upcoming",
@@ -127,7 +129,7 @@ func TestServiceUpdateStatusValidTransition(t *testing.T) {
 		)
 
 	mock.ExpectQuery("UPDATE events[\\s\\S]*status = \\$2[\\s\\S]*WHERE id = \\$1").
-		WithArgs(int64(1), StatusRunning).
+		WithArgs(int64(1), StatusRunning, StatusUpcoming, now).
 		WillReturnRows(
 			sqlmock.NewRows([]string{
 				"id",
@@ -205,7 +207,7 @@ func TestServiceUpdateStatusInvalidTransition(t *testing.T) {
 	_, err = service.UpdateStatus(
 		context.Background(),
 		1,
-		StatusUpcoming,
+		StatusRunning,
 	)
 	if err == nil {
 		t.Fatal("expected invalid transition error")

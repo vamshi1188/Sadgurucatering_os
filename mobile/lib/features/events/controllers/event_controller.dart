@@ -8,7 +8,12 @@ import '../models/event_status.dart';
 import '../services/event_service_contract.dart';
 
 class EventController extends ChangeNotifier {
-  EventController(this._service);
+  EventController(this._service, {this.onChanged});
+  final VoidCallback? onChanged;
+  AppError? _listError;
+  AppError? _detailError;
+  AppError? get listError => _listError;
+  AppError? get detailError => _detailError;
 
   final EventServiceContract _service;
 
@@ -29,14 +34,14 @@ class EventController extends ChangeNotifier {
 
   bool _isMutating = false;
 
-  List<Event> get events => List.unmodifiable(_events);
+  List<Event> get events => _events;
   Event? get selectedEvent => _selectedEvent;
   AppError? get error => _error;
   bool get isLoading => _isLoading;
   bool get isMutating => _isMutating;
 
   Future<void> load() async {
-    if (_disposed) return;
+    if (_disposed || _isMutating) return;
     final request = ++_request;
     _isLoading = true;
     _error = null;
@@ -44,10 +49,13 @@ class EventController extends ChangeNotifier {
 
     try {
       final value = await _service.getEvents();
-      if (request == _request) _events = value;
+      if (request == _request) {
+        _events = List.unmodifiable(value);
+        _listError = null;
+      }
     } on ApiException catch (exception) {
       if (request == _request) {
-        _error = ErrorHandler.fromApiException(exception);
+        _listError = _error = ErrorHandler.fromApiException(exception);
       }
     } finally {
       if (request == _request) {
@@ -60,8 +68,9 @@ class EventController extends ChangeNotifier {
   Future<void> refresh() => load();
 
   Future<void> selectEvent(int id) async {
+    if (_disposed || _isMutating) return;
     if (_selectedEvent?.id != id) _selectedEvent = null;
-    if (_disposed) return;
+    _detailError = null;
     final request = ++_request;
     _isLoading = true;
     _error = null;
@@ -69,10 +78,13 @@ class EventController extends ChangeNotifier {
 
     try {
       final value = await _service.getEvent(id);
-      if (request == _request) _selectedEvent = value;
+      if (request == _request) {
+        _selectedEvent = value;
+        _replace(value);
+      }
     } on ApiException catch (exception) {
       if (request == _request) {
-        _error = ErrorHandler.fromApiException(exception);
+        _detailError = _error = ErrorHandler.fromApiException(exception);
       }
     } finally {
       if (request == _request) {
@@ -96,30 +108,33 @@ class EventController extends ChangeNotifier {
         guestCount: guestCount,
       );
 
-      _events = [..._events, event];
+      _events = List.unmodifiable([..._events, event]);
       _selectedEvent = event;
     });
   }
 
-  Future<bool> updateStatus(int id, EventStatus status) async {
-    return _runMutation(() async {
-      final event = await _service.updateStatus(id, status);
-
-      _events = _events
-          .map((item) => item.id == event.id ? event : item)
-          .toList();
-
-      if (_selectedEvent?.id == event.id) {
-        _selectedEvent = event;
-      }
-    });
+  void _replace(Event event) {
+    _events = List.unmodifiable([
+      for (final item in _events)
+        if (item.id == event.id) event else item,
+    ]);
+    if (_selectedEvent?.id == event.id) _selectedEvent = event;
   }
+
+  Future<bool> updateEvent(Event event) => _runMutation(() async {
+    _replace(await _service.updateEvent(event));
+  });
+
+  Future<bool> updateStatus(int id, EventStatus status) =>
+      _runMutation(() async {
+        _replace(await _service.updateStatus(id, status));
+      });
 
   Future<bool> deleteEvent(int id) async {
     return _runMutation(() async {
       await _service.deleteEvent(id);
 
-      _events = _events.where((event) => event.id != id).toList();
+      _events = List.unmodifiable(_events.where((event) => event.id != id));
 
       if (_selectedEvent?.id == id) {
         _selectedEvent = null;
@@ -139,6 +154,7 @@ class EventController extends ChangeNotifier {
 
     try {
       await mutation();
+      if (!_disposed) onChanged?.call();
       return true;
     } on ApiException catch (exception) {
       _error = ErrorHandler.fromApiException(exception);
@@ -154,7 +170,7 @@ class EventController extends ChangeNotifier {
       return;
     }
 
-    _error = null;
+    _listError = _detailError = _error = null;
     notifyListeners();
   }
 

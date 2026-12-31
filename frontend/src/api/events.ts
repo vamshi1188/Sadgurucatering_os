@@ -26,26 +26,29 @@ interface ApiResponse<T> {
 }
 
 export function getEvents() {
-  return apiClient.get<ApiResponse<CateringEvent[]>>(
-    "/events",
-  );
+  return apiClient.get<ApiResponse<CateringEvent[]>>("/events");
 }
 
 export function createEvent(input: CreateEventInput) {
-  return apiClient.post<ApiResponse<CateringEvent>>(
-    "/events",
+  return apiClient.post<ApiResponse<CateringEvent>>("/events", input);
+}
+
+export function updateEvent(
+  id: number,
+  input: Partial<CreateEventInput>,
+  updatedAt?: string,
+) {
+  return apiClient.patch<ApiResponse<CateringEvent>>(
+    `/events/${id}`,
     input,
+    updatedAt,
   );
 }
 
-export function updateEventStatus(
-  id: number,
-  status: EventStatus,
-) {
-  return apiClient.patch<ApiResponse<CateringEvent>>(
-    `/events/${id}/status`,
-    { status },
-  );
+export function updateEventStatus(id: number, status: EventStatus) {
+  return apiClient.patch<ApiResponse<CateringEvent>>(`/events/${id}/status`, {
+    status,
+  });
 }
 
 export function deleteEvent(id: number) {

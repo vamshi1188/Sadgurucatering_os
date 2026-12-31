@@ -1371,4 +1371,136 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get financeRecoverySuccess => 'Original financial record confirmed.';
+
+  @override
+  String get eventEdit => 'Edit Event';
+
+  @override
+  String get eventSave => 'Save Changes';
+
+  @override
+  String get eventView => 'View Event';
+
+  @override
+  String get eventReopen => 'Reopen Event';
+
+  @override
+  String get eventMoveBack => 'Move Back to Upcoming';
+
+  @override
+  String eventManage(Object name) {
+    return 'Manage $name';
+  }
+
+  @override
+  String eventConfirm(Object action) {
+    return '$action?';
+  }
+
+  @override
+  String eventTransition(Object name, Object status) {
+    return '“$name” will move to $status. Financial records, worker assignments and payments will be preserved.';
+  }
+
+  @override
+  String eventDeleteWarning(Object date, Object name) {
+    return 'Permanently delete “$name” on $date? This cannot be undone.';
+  }
+
+  @override
+  String get eventProtected =>
+      'This event cannot be deleted because it contains financial records or worker history.';
+
+  @override
+  String get eventConflict =>
+      'The event has changed. Refresh and review it before trying again.';
+
+  @override
+  String get eventSaved => 'Changes saved.';
+
+  @override
+  String get eventCreated => 'Event created.';
+
+  @override
+  String get eventDeleted => 'Event deleted.';
+
+  @override
+  String get eventDiscard => 'Discard unsaved changes?';
+
+  @override
+  String get eventDiscardAction => 'Discard';
+
+  @override
+  String get eventKeep => 'Keep editing';
+
+  @override
+  String get eventInvalidText => 'Use 1–255 valid characters.';
+
+  @override
+  String get eventSearch => 'Search by title, venue or ID';
+
+  @override
+  String get eventAllDates => 'All dates';
+
+  @override
+  String get eventSort => 'Sort events';
+
+  @override
+  String get eventRecommended => 'Recommended';
+
+  @override
+  String get eventNewest => 'Newest date first';
+
+  @override
+  String get eventOldest => 'Oldest date first';
+
+  @override
+  String get eventRecent => 'Recently created';
+
+  @override
+  String get eventLargest => 'Most guests first';
+
+  @override
+  String get eventNameSort => 'Name A–Z';
+
+  @override
+  String eventResults(Object shown, Object total) {
+    return '$shown of $total';
+  }
+
+  @override
+  String get eventReset => 'Reset filters';
+
+  @override
+  String get eventNoMatches => 'No events match these filters.';
+
+  @override
+  String get eventOverdue => 'Past date · still upcoming';
+
+  @override
+  String get eventRunningGroup => 'Running now';
+
+  @override
+  String get eventCompletedGroup => 'Completed events';
+
+  @override
+  String eventGuests(Object count) {
+    return '$count guests';
+  }
+
+  @override
+  String get eventAssigned => 'Assigned workers';
+
+  @override
+  String get eventProfit => 'Recorded profit';
+
+  @override
+  String get eventUnavailable => 'Unavailable';
+
+  @override
+  String get eventClear => 'Clear search';
+
+  @override
+  String get eventStale =>
+      'Couldn’t refresh. Showing the last available details.';
 }

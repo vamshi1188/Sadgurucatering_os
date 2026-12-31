@@ -1,3 +1,4 @@
+import { useAuth } from "../auth/useAuth";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
@@ -5,7 +6,9 @@ import {
   createEvent,
   deleteEvent,
   getEvents,
+  updateEvent,
   updateEventStatus,
+  type CreateEventInput,
   type CateringEvent,
   type EventStatus,
 } from "../api/events";
@@ -26,17 +29,18 @@ type Filter = "all" | EventStatus;
 type FinanceEntryType = "income" | "expense";
 
 function localDateKey(date = new Date()) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  return new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Kolkata" }).format(
+    date,
+  );
 }
 
 function formatDate(value: string) {
-  const date = new Date(value);
+  const date = new Date(value.slice(0, 10) + "T00:00:00Z");
   return {
-    month: date.toLocaleDateString("en-IN", { month: "short" }).toUpperCase(),
-    day: date.toLocaleDateString("en-IN", { day: "2-digit" }),
+    month: date
+      .toLocaleDateString("en-IN", { month: "short", timeZone: "UTC" })
+      .toUpperCase(),
+    day: date.toLocaleDateString("en-IN", { day: "2-digit", timeZone: "UTC" }),
   };
 }
 
@@ -44,7 +48,7 @@ function formatCurrency(value: string) {
   const amount = Number(value);
 
   if (!Number.isFinite(amount)) {
-    return "₹0.00";
+    return "—";
   }
 
   return new Intl.NumberFormat("en-IN", {
@@ -83,6 +87,7 @@ function FinancePanel({
   onDeleteExpense: (entryId: number) => void;
   deletingExpenseId: number | null;
 }) {
+  const { canEdit } = useAuth();
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
 
@@ -144,13 +149,15 @@ function FinancePanel({
             <div className="finance-entry-section">
               <div className="finance-section-heading">
                 <h5>Income</h5>
-                <button
-                  className="finance-add-link"
-                  type="button"
-                  onClick={() => onEntryTypeChange("income")}
-                >
-                  + Add income
-                </button>
+                {canEdit && (
+                  <button
+                    className="finance-add-link"
+                    type="button"
+                    onClick={() => onEntryTypeChange("income")}
+                  >
+                    + Add income
+                  </button>
+                )}
               </div>
 
               {financials.income.length === 0 ? (
@@ -170,13 +177,15 @@ function FinancePanel({
             <div className="finance-entry-section">
               <div className="finance-section-heading">
                 <h5>Expenses</h5>
-                <button
-                  className="finance-add-link"
-                  type="button"
-                  onClick={() => onEntryTypeChange("expense")}
-                >
-                  + Add expense
-                </button>
+                {canEdit && (
+                  <button
+                    className="finance-add-link"
+                    type="button"
+                    onClick={() => onEntryTypeChange("expense")}
+                  >
+                    + Add expense
+                  </button>
+                )}
               </div>
 
               {financials.expenses.length === 0 ? (
@@ -186,13 +195,14 @@ function FinancePanel({
                   {financials.expenses.map((entry) => (
                     <div className="finance-entry" key={entry.id}>
                       <span>
-                        {entry.source === "worker_estimate" && "Estimated wage · "}
+                        {entry.source === "worker_estimate" &&
+                          "Estimated wage · "}
                         {entry.source === "worker_wage" && "Worker wage · "}
                         {entry.description}
                       </span>
                       <div className="finance-entry-value">
                         <strong>{formatCurrency(entry.amount)}</strong>
-                        {!entry.source && entry.id > 0 && (
+                        {canEdit && !entry.source && entry.id > 0 && (
                           <Button
                             className="finance-delete-button"
                             variant="danger"
@@ -212,7 +222,7 @@ function FinancePanel({
             </div>
           </div>
 
-          {entryType && (
+          {canEdit && entryType && (
             <form className="finance-form" onSubmit={submitEntry}>
               <div className="finance-form-heading">
                 <strong>
@@ -285,19 +295,20 @@ function FinancePanel({
 
 function EventCard({
   event,
-  onStatusChange,
-  onDelete,
+  onAction,
+  onEdit,
   pending,
   expanded,
   onToggleFinance,
 }: {
   event: CateringEvent;
-  onStatusChange: (event: CateringEvent) => void;
-  onDelete: (event: CateringEvent) => void;
+  onAction: (action: Action) => void;
+  onEdit: (event: CateringEvent) => void;
   pending: boolean;
   expanded: boolean;
   onToggleFinance: (event: CateringEvent) => void;
 }) {
+  const { canEdit } = useAuth();
   const date = formatDate(event.event_date);
 
   const financialsQuery = useQuery({
@@ -308,7 +319,9 @@ function EventCard({
 
   const queryClient = useQueryClient();
   const [entryType, setEntryType] = useState<FinanceEntryType | null>(null);
-  const [deletingExpenseId, setDeletingExpenseId] = useState<number | null>(null);
+  const [deletingExpenseId, setDeletingExpenseId] = useState<number | null>(
+    null,
+  );
 
   const incomeMutation = useMutation({
     mutationFn: ({
@@ -383,8 +396,7 @@ function EventCard({
     }
   }
 
-  const financePending =
-    incomeMutation.isPending || expenseMutation.isPending;
+  const financePending = incomeMutation.isPending || expenseMutation.isPending;
 
   const financeError = incomeMutation.error ?? expenseMutation.error;
 
@@ -406,8 +418,7 @@ function EventCard({
 
         <div className="event-card-footer">
           <span className="guest-count">
-            <strong>{event.guest_count.toLocaleString("en-IN")}</strong>{" "}
-            guests
+            <strong>{event.guest_count.toLocaleString("en-IN")}</strong> guests
           </span>
 
           <div className="event-actions">
@@ -419,32 +430,40 @@ function EventCard({
               {expanded ? "Hide finances" : "View finances"}
             </Button>
 
-            {event.status !== "completed" && (
-              <Button
-                variant={
-                  event.status === "running" ? "secondary" : "primary"
-                }
-                disabled={pending}
-                onClick={() => onStatusChange(event)}
-              >
-                {pending
-                  ? "Updating..."
-                  : event.status === "upcoming"
-                    ? "Start event"
-                    : "Complete event"}
-                <span>→</span>
-              </Button>
+            {canEdit && (
+              <>
+                <Button
+                  variant="secondary"
+                  disabled={pending}
+                  onClick={() => onEdit(event)}
+                >
+                  Edit event
+                </Button>
+                {transitions[event.status].map(([target, label]) => (
+                  <Button
+                    key={target}
+                    variant={
+                      event.status === "upcoming" ? "primary" : "secondary"
+                    }
+                    disabled={pending}
+                    onClick={() => onAction({ event, target, label })}
+                  >
+                    {label}
+                  </Button>
+                ))}
+                <Button
+                  className="event-delete-button"
+                  variant="danger"
+                  onClick={() =>
+                    onAction({ event, target: "delete", label: "Delete event" })
+                  }
+                  disabled={pending}
+                  aria-label={`Delete event ${event.title}`}
+                >
+                  Delete
+                </Button>
+              </>
             )}
-
-            <Button
-              className="event-delete-button"
-              variant="danger"
-              onClick={() => onDelete(event)}
-              disabled={pending}
-              aria-label={`Delete event ${event.title}`}
-            >
-              Delete
-            </Button>
           </div>
         </div>
 
@@ -468,126 +487,214 @@ function EventCard({
   );
 }
 
-export function EventsPage() {
-  const [searchParams] = useSearchParams();
-  const queryClient = useQueryClient();
-  const [filter, setFilter] = useState<Filter>("all");
-  const [showCreate, setShowCreate] = useState(false);
-  const [expandedEventId, setExpandedEventId] = useState<number | null>(() => {
-    const eventId = Number(searchParams.get("event"));
-    return Number.isInteger(eventId) && eventId > 0 ? eventId : null;
-  });
-  const [title, setTitle] = useState("");
-  const [eventDate, setEventDate] = useState("");
-  const [venue, setVenue] = useState("");
-  const [guestCount, setGuestCount] = useState("");
+const transitions: Record<EventStatus, [EventStatus, string][]> = {
+  upcoming: [["running", "Start event"]],
+  running: [
+    ["completed", "Complete event"],
+    ["upcoming", "Move back to upcoming"],
+  ],
+  completed: [["running", "Reopen event"]],
+};
+type Action = {
+  event: CateringEvent;
+  target: EventStatus | "delete";
+  label: string;
+};
 
-  const eventsQuery = useQuery({
-    queryKey: ["events"],
-    queryFn: getEvents,
-  });
-
-  const createMutation = useMutation({
-    mutationFn: createEvent,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["events"] });
-      void queryClient.invalidateQueries({
-        queryKey: ["dashboard-summary"],
-      });
-      setShowCreate(false);
-      setTitle("");
-      setEventDate("");
-      setVenue("");
-      setGuestCount("");
-    },
-  });
-
-  const statusMutation = useMutation({
-    mutationFn: ({
-      id,
-      status,
-    }: {
-      id: number;
-      status: EventStatus;
-    }) => updateEventStatus(id, status),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["events"] });
-      void queryClient.invalidateQueries({
-        queryKey: ["dashboard-summary"],
-      });
-    },
-  });
-
-  const deleteMutation = useMutation({
-    mutationFn: (event: CateringEvent) => deleteEvent(event.id),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["events"] });
-      void queryClient.invalidateQueries({
-        queryKey: ["dashboard-summary"],
-      });
-      setExpandedEventId(null);
-    },
-  });
-
-  const events = useMemo(() => eventsQuery.data?.data ?? [], [eventsQuery.data]);
-
-  const counts = useMemo(
-    () => ({
-      upcoming: events.filter((e) => e.status === "upcoming").length,
-      running: events.filter((e) => e.status === "running").length,
-      completed: events.filter((e) => e.status === "completed").length,
-    }),
-    [events],
-  );
-
-  const filtered = useMemo(
-    () =>
-      filter === "all"
-        ? events
-        : events.filter((event) => event.status === filter),
-    [filter, events],
-  );
-
-  const groupedEvents = useMemo(() => groupEventsByDate(filtered), [filtered]);
-  const today = localDateKey();
-  const todayEvents = filtered.filter((event) => event.event_date === today);
-  const futureDates = Object.keys(groupedEvents).filter((date) => date > today).sort();
-
-  function changeStatus(event: CateringEvent) {
-    const nextStatus =
-      event.status === "upcoming" ? "running" : "completed";
-
-    statusMutation.mutate({
-      id: event.id,
-      status: nextStatus,
-    });
-  }
-
-  function submitCreate(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    createMutation.mutate({
+function EventForm({
+  event,
+  pending,
+  error,
+  close,
+  save,
+}: {
+  event: CateringEvent | null;
+  pending: boolean;
+  error: Error | null;
+  close: () => void;
+  save: (input: CreateEventInput) => void;
+}) {
+  const [title, setTitle] = useState(event?.title ?? "");
+  const [venue, setVenue] = useState(event?.venue ?? "");
+  const [date, setDate] = useState(event?.event_date.slice(0, 10) ?? "");
+  const [guests, setGuests] = useState(event?.guest_count.toString() ?? "");
+  const [invalid, setInvalid] = useState("");
+  const label = event ? "Edit event" : "Create event";
+  function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (pending) return;
+    const input = {
       title: title.trim(),
-      event_date: eventDate,
       venue: venue.trim(),
-      guest_count: Number(guestCount),
-    });
-  }
-
-  function toggleFinance(event: CateringEvent) {
-    setExpandedEventId((current) =>
-      current === event.id ? null : event.id,
-    );
-  }
-
-  function removeEvent(event: CateringEvent) {
-    if (!window.confirm(`Delete event "${event.title}" and all its finances?`)) {
+      event_date: date,
+      guest_count: Number(guests),
+    };
+    if (
+      !input.title ||
+      !input.venue ||
+      [input.title, input.venue].some((value) => Array.from(value).length > 255)
+    ) {
+      setInvalid("Use 1–255 characters each for the event name and venue.");
       return;
     }
-
-    deleteMutation.mutate(event);
+    setInvalid("");
+    save(input);
   }
+  return (
+    <div
+      className="modal-backdrop"
+      onMouseDown={(e) => {
+        if (!pending && e.target === e.currentTarget) close();
+      }}
+    >
+      <section
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="event-form-title"
+      >
+        <div className="modal-header">
+          <h2 id="event-form-title">{label}</h2>
+          <button
+            type="button"
+            className="modal-close"
+            onClick={close}
+            aria-label="Close"
+            disabled={pending}
+          >
+            ×
+          </button>
+        </div>
+        <form onSubmit={submit}>
+          <label>
+            Event name
+            <Input
+              autoFocus
+              required
+              value={title}
+              disabled={pending}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Wedding Reception"
+            />
+          </label>
+          <label>
+            Event date
+            <Input
+              type="date"
+              min="1900-01-01"
+              max="2100-12-31"
+              required
+              value={date}
+              disabled={pending}
+              onChange={(e) => setDate(e.target.value)}
+            />
+          </label>
+          <label>
+            Venue
+            <Input
+              required
+              value={venue}
+              disabled={pending}
+              onChange={(e) => setVenue(e.target.value)}
+              placeholder="Sadguru Function Hall"
+            />
+          </label>
+          <label>
+            Guest count
+            <Input
+              type="number"
+              min="0"
+              max="2147483647"
+              step="1"
+              required
+              value={guests}
+              disabled={pending}
+              onChange={(e) => setGuests(e.target.value)}
+              placeholder="500"
+            />
+          </label>
+          {(invalid || error) && (
+            <p role="alert" className="form-error">
+              {invalid || error?.message}
+            </p>
+          )}
+          <div className="modal-actions">
+            <Button
+              variant="secondary"
+              type="button"
+              onClick={close}
+              disabled={pending}
+            >
+              Cancel
+            </Button>
+            <Button disabled={pending}>
+              {pending ? "Saving…" : event ? "Save changes" : label}
+            </Button>
+          </div>
+        </form>
+      </section>
+    </div>
+  );
+}
 
+export function EventsPage() {
+  const { canEdit } = useAuth();
+  const [searchParams] = useSearchParams();
+  const client = useQueryClient();
+  const [filter, setFilter] = useState<Filter>("all");
+  const [form, setForm] = useState<CateringEvent | null | undefined>(undefined);
+  const [action, setAction] = useState<Action | null>(null);
+  const [expanded, setExpanded] = useState<number | null>(
+    () => Number(searchParams.get("event")) || null,
+  );
+  const query = useQuery({ queryKey: ["events"], queryFn: getEvents });
+  async function refresh(id: number) {
+    await Promise.all([
+      client.invalidateQueries({ queryKey: ["events"] }),
+      client.invalidateQueries({ queryKey: ["dashboard-summary"] }),
+      client.invalidateQueries({ queryKey: ["event-financials", id] }),
+    ]);
+  }
+  const save = useMutation({
+    mutationFn: (input: CreateEventInput) =>
+      form ? updateEvent(form.id, input, form.updated_at) : createEvent(input),
+    onSuccess: async ({ data }) => {
+      await refresh(data.id);
+      setForm(undefined);
+    },
+  });
+  const manage = useMutation({
+    mutationFn: async ({ event, target }: Action) => {
+      if (target === "delete") await deleteEvent(event.id);
+      else await updateEventStatus(event.id, target);
+    },
+    onSuccess: async (_, { event, target }) => {
+      if (target === "delete") {
+        if (expanded === event.id) setExpanded(null);
+        client.removeQueries({ queryKey: ["event-financials", event.id] });
+      }
+      await refresh(event.id);
+      setAction(null);
+    },
+  });
+  const events = useMemo(() => query.data?.data ?? [], [query.data]);
+  const filtered = useMemo(
+    () =>
+      filter === "all" ? events : events.filter((e) => e.status === filter),
+    [events, filter],
+  );
+  const groups = useMemo(() => groupEventsByDate(filtered), [filtered]);
+  const today = localDateKey();
+  const dates = Object.keys(groups).sort();
+  const sections = [
+    ["TODAY", dates.filter((d) => d === today)],
+    ["UPCOMING", dates.filter((d) => d > today)],
+    ["PAST EVENTS", dates.filter((d) => d < today).reverse()],
+  ] as const;
+  function openForm(event: CateringEvent | null) {
+    save.reset();
+    setForm(event);
+  }
   return (
     <div className="events-page">
       <section className="page-heading">
@@ -596,37 +703,30 @@ export function EventsPage() {
           <h1>Events</h1>
           <p>Plan, track and complete your catering operations.</p>
         </div>
-
-        <Button onClick={() => setShowCreate(true)}>
-          <span className="button-plus">+</span>
-          New event
-        </Button>
+        {canEdit && (
+          <Button onClick={() => openForm(null)}>
+            <span className="button-plus">+</span>New event
+          </Button>
+        )}
       </section>
-
       <section className="stats-grid" aria-label="Event statistics">
-        <Card className="stat-card">
-          <span>UPCOMING</span>
-          <strong>{counts.upcoming}</strong>
-          <small>Scheduled events</small>
-        </Card>
-        <Card className="stat-card stat-running">
-          <span>RUNNING</span>
-          <strong>{counts.running}</strong>
-          <small>Currently active</small>
-        </Card>
-        <Card className="stat-card stat-completed">
-          <span>COMPLETED</span>
-          <strong>{counts.completed}</strong>
-          <small>Finished events</small>
-        </Card>
+        {(["upcoming", "running", "completed"] as const).map((key, i) => (
+          <Card key={key} className={`stat-card stat-${key}`}>
+            <span>{key.toUpperCase()}</span>
+            <strong>{events.filter((e) => e.status === key).length}</strong>
+            <small>
+              {["Scheduled events", "Currently active", "Finished events"][i]}
+            </small>
+          </Card>
+        ))}
       </section>
-
       <section className="events-toolbar">
-        <div className="filter-tabs" role="tablist" aria-label="Event filters">
+        <div className="filter-tabs" role="group" aria-label="Event filters">
           {(["all", "upcoming", "running", "completed"] as Filter[]).map(
             (item) => (
               <button
                 key={item}
+                aria-pressed={filter === item}
                 className={filter === item ? "filter-active" : ""}
                 onClick={() => setFilter(item)}
               >
@@ -637,149 +737,122 @@ export function EventsPage() {
         </div>
         <span className="event-total">{filtered.length} events</span>
       </section>
-
-      {eventsQuery.isLoading && (
+      {query.isLoading && (
         <div className="state-panel">
           <div className="loading-pulse" />
           <p>Loading events...</p>
         </div>
       )}
-
-      {eventsQuery.isError && (
-        <div className="state-panel state-error">
+      {query.isError && (
+        <div role="alert" className="state-panel state-error">
           <strong>Unable to load events</strong>
-          <p>Check that the backend is running and try again.</p>
-          <Button
-            variant="secondary"
-            onClick={() => void eventsQuery.refetch()}
-          >
+          <p>{query.error.message}</p>
+          <Button variant="secondary" onClick={() => void query.refetch()}>
             Try again
           </Button>
         </div>
       )}
-
-      {!eventsQuery.isLoading &&
-        !eventsQuery.isError &&
-        filtered.length === 0 && (
-          <div className="state-panel">
-            <div className="empty-icon">◫</div>
-            <strong>No {filter === "all" ? "" : filter} events</strong>
-            <p>Create an event to start managing your operations.</p>
-            <Button onClick={() => setShowCreate(true)}>
-              Create event
-            </Button>
-          </div>
-        )}
-
+      {query.isSuccess && !filtered.length && (
+        <div className="state-panel">
+          <strong>
+            {filter === "all" ? "No events" : `No ${filter} events`}
+          </strong>
+          {canEdit && (
+            <Button onClick={() => openForm(null)}>Create event</Button>
+          )}
+        </div>
+      )}
       <div className="event-day-groups">
-        {todayEvents.length > 0 && (
-          <section className="event-day-group">
-            <div className="event-day-heading"><span className="section-kicker">TODAY</span><strong>{todayEvents.length} events</strong></div>
-            {(["upcoming", "running", "completed"] as EventStatus[]).map((status) => {
-              const events = todayEvents.filter((event) => event.status === status);
-              return events.length > 0 ? <div className="event-status-group" key={status}><h3>{status}</h3>{events.map((event) => <EventCard key={event.id} event={event} pending={statusMutation.isPending && statusMutation.variables?.id === event.id} onStatusChange={changeStatus} onDelete={removeEvent} expanded={expandedEventId === event.id} onToggleFinance={toggleFinance} />)}</div> : null;
-            })}
-          </section>
+        {sections.map(
+          ([heading, keys]) =>
+            keys.length > 0 && (
+              <section key={heading} className="event-day-group">
+                <div className="event-day-heading">
+                  <span className="section-kicker">{heading}</span>
+                  <strong>
+                    {keys.reduce((n, k) => n + groups[k].length, 0)} events
+                  </strong>
+                </div>
+                {keys.map((date) => (
+                  <div className="event-status-group" key={date}>
+                    <h3>
+                      {new Date(
+                        date.slice(0, 10) + "T00:00:00Z",
+                      ).toLocaleDateString("en-IN", {
+                        dateStyle: "medium",
+                        timeZone: "UTC",
+                      })}
+                    </h3>
+                    {groups[date].map((event) => (
+                      <EventCard
+                        key={event.id}
+                        event={event}
+                        pending={manage.isPending || save.isPending}
+                        onEdit={openForm}
+                        onAction={(a) => {
+                          manage.reset();
+                          setAction(a);
+                        }}
+                        expanded={expanded === event.id}
+                        onToggleFinance={(e) =>
+                          setExpanded((id) => (id === e.id ? null : e.id))
+                        }
+                      />
+                    ))}
+                  </div>
+                ))}
+              </section>
+            ),
         )}
-        {futureDates.length > 0 && <section className="event-day-group"><div className="event-day-heading"><span className="section-kicker">UPCOMING</span><strong>Future events</strong></div>{futureDates.map((date) => <div className="event-status-group" key={date}><h3>{formatDate(date).month} {formatDate(date).day}</h3>{groupedEvents[date].map((event) => <EventCard key={event.id} event={event} pending={statusMutation.isPending && statusMutation.variables?.id === event.id} onStatusChange={changeStatus} onDelete={removeEvent} expanded={expandedEventId === event.id} onToggleFinance={toggleFinance} />)}</div>)}</section>}
-        {filtered.length > 0 && todayEvents.length === 0 && futureDates.length === 0 && <section className="event-day-group"><div className="event-day-heading"><span className="section-kicker">COMPLETED HISTORY</span><strong>Past events</strong></div>{filtered.map((event) => <EventCard key={event.id} event={event} pending={statusMutation.isPending && statusMutation.variables?.id === event.id} onStatusChange={changeStatus} onDelete={removeEvent} expanded={expandedEventId === event.id} onToggleFinance={toggleFinance} />)}</section>}
       </div>
-
-      {showCreate && (
-        <div
-          className="modal-backdrop"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) {
-              setShowCreate(false);
-            }
-          }}
-        >
+      {canEdit && form !== undefined && (
+        <EventForm
+          event={form}
+          pending={save.isPending}
+          error={save.error}
+          close={() => setForm(undefined)}
+          save={save.mutate}
+        />
+      )}
+      {canEdit && action && (
+        <div className="modal-backdrop">
           <section
-            className="modal"
-            role="dialog"
+            role="alertdialog"
             aria-modal="true"
-            aria-labelledby="create-event-title"
+            aria-labelledby="confirm-event"
+            className="modal"
           >
-            <div className="modal-header">
-              <div>
-                <span className="section-kicker">NEW OPERATION</span>
-                <h2 id="create-event-title">Create event</h2>
-              </div>
-              <button
-                className="modal-close"
-                onClick={() => setShowCreate(false)}
-                aria-label="Close"
+            <h2 id="confirm-event">{action.label}?</h2>
+            <p>
+              “{action.event.title}” · {action.event.event_date.slice(0, 10)}
+            </p>
+            <p>
+              {action.target === "delete"
+                ? "This permanently deletes the event and cannot be undone. Events with financial records or worker history are protected."
+                : `This event will move to ${action.target}. Financial records, assignments and payments will be preserved.`}
+            </p>
+            {manage.error && (
+              <p role="alert" className="form-error">
+                {manage.error.message}
+              </p>
+            )}
+            <div className="modal-actions">
+              <Button
+                autoFocus
+                variant="secondary"
+                disabled={manage.isPending}
+                onClick={() => setAction(null)}
               >
-                ×
-              </button>
+                Cancel
+              </Button>
+              <Button
+                variant={action.target === "delete" ? "danger" : "primary"}
+                disabled={manage.isPending}
+                onClick={() => manage.mutate(action)}
+              >
+                {manage.isPending ? "Saving…" : action.label}
+              </Button>
             </div>
-
-            <form onSubmit={submitCreate}>
-              <label>
-                Event name
-                <Input
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Wedding Reception"
-                  required
-                />
-              </label>
-
-              <label>
-                Event date
-                <Input
-                  type="date"
-                  value={eventDate}
-                  onChange={(e) => setEventDate(e.target.value)}
-                  required
-                />
-              </label>
-
-              <label>
-                Venue
-                <Input
-                  value={venue}
-                  onChange={(e) => setVenue(e.target.value)}
-                  placeholder="Sadguru Function Hall"
-                  required
-                />
-              </label>
-
-              <label>
-                Guest count
-                <Input
-                  type="number"
-                  min="0"
-                  value={guestCount}
-                  onChange={(e) => setGuestCount(e.target.value)}
-                  placeholder="500"
-                  required
-                />
-              </label>
-
-              {createMutation.isError && (
-                <p className="form-error">
-                  {createMutation.error instanceof Error
-                    ? createMutation.error.message
-                    : "Unable to create event"}
-                </p>
-              )}
-
-              <div className="modal-actions">
-                <Button
-                  variant="secondary"
-                  type="button"
-                  onClick={() => setShowCreate(false)}
-                >
-                  Cancel
-                </Button>
-                <Button disabled={createMutation.isPending}>
-                  {createMutation.isPending
-                    ? "Creating..."
-                    : "Create event"}
-                </Button>
-              </div>
-            </form>
           </section>
         </div>
       )}

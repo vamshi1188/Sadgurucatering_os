@@ -9,6 +9,7 @@ import 'package:sadguru_catering/features/events/models/event.dart';
 import 'package:sadguru_catering/features/events/models/event_status.dart';
 import 'package:sadguru_catering/features/events/screens/event_list_screen.dart';
 import 'package:sadguru_catering/features/events/services/event_service_contract.dart';
+import 'package:sadguru_catering/features/events/widgets/event_card.dart';
 import 'package:sadguru_catering/localization/app_localizations.dart';
 
 class _FakeEventService implements EventServiceContract {
@@ -38,6 +39,9 @@ class _FakeEventService implements EventServiceContract {
   }) {
     throw UnimplementedError();
   }
+
+  @override
+  Future<Event> updateEvent(Event updated) async => updated;
 
   @override
   Future<Event> updateStatus(int id, EventStatus status) {
@@ -77,7 +81,9 @@ Widget _buildApp(EventController controller, {ValueChanged<Event>? onTap}) {
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     locale: const Locale('en'),
-    home: EventListScreen(controller: controller, onEventTap: onTap),
+    home: Scaffold(
+      body: EventListScreen(controller: controller, onEventTap: onTap),
+    ),
   );
 }
 
@@ -93,7 +99,7 @@ void main() {
       expect(find.text('Wedding Reception'), findsOneWidget);
       expect(find.textContaining('Sadguru Function Hall'), findsOneWidget);
       expect(find.textContaining('500'), findsOneWidget);
-      expect(find.text('Upcoming'), findsOneWidget);
+      expect(find.widgetWithText(EventBadge, 'Upcoming'), findsOneWidget);
     });
 
     testWidgets('renders all event statuses', (tester) async {
@@ -113,9 +119,15 @@ void main() {
       await tester.pumpWidget(_buildApp(controller));
       await tester.pumpAndSettle();
 
-      expect(find.text('Upcoming'), findsOneWidget);
-      expect(find.text('Running'), findsOneWidget);
-      expect(find.text('Completed'), findsOneWidget);
+      for (final status in ['Running', 'Upcoming', 'Completed']) {
+        final badge = find.widgetWithText(EventBadge, status);
+        await tester.scrollUntilVisible(
+          badge,
+          120,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(badge, findsOneWidget);
+      }
     });
 
     testWidgets('renders empty state', (tester) async {
@@ -219,6 +231,9 @@ class _DelayedEventService implements EventServiceContract {
   }) => throw UnimplementedError();
 
   @override
+  Future<Event> updateEvent(Event updated) async => updated;
+
+  @override
   Future<Event> updateStatus(int id, EventStatus status) =>
       throw UnimplementedError();
 
@@ -254,6 +269,9 @@ class _RetryEventService implements EventServiceContract {
     required String venue,
     required int guestCount,
   }) => throw UnimplementedError();
+
+  @override
+  Future<Event> updateEvent(Event updated) async => updated;
 
   @override
   Future<Event> updateStatus(int id, EventStatus status) =>

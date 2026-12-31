@@ -76,7 +76,16 @@ class _ApplicationShellScreenState extends State<ApplicationShellScreen> {
     _dashboardController = DashboardController(
       DashboardService(widget.apiClient),
     );
-    _eventController = EventController(EventService(widget.apiClient));
+    _eventController = EventController(
+      EventService(widget.apiClient),
+      onChanged: () {
+        // Mounted workspaces refresh their parent reports on return. Other
+        // tabs load their selected periods when next opened.
+        if (_currentTab != ApplicationTab.workers) {
+          _workforce.invalidateDirectory();
+        }
+      },
+    );
     _financeController = FinanceController(FinanceService(widget.apiClient));
     _workforce = WorkforceController(WorkforceService(widget.apiClient));
     final user = widget.authenticationController.state.user;
@@ -120,13 +129,25 @@ class _ApplicationShellScreenState extends State<ApplicationShellScreen> {
   }
 
   Future<void> _openCreateEvent() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+    if (!_owner) return;
+    final id = await Navigator.of(context).push<int>(
+      MaterialPageRoute<int>(
         builder: (context) => CreateEventScreen(
           controller: _eventController,
-          onCreated: (_) {
-            Navigator.of(context).pop();
-          },
+          onCreated: (event) => Navigator.of(context).pop(event.id),
+        ),
+      ),
+    );
+    if (mounted && id != null) await _openEventDetails(id);
+    if (id == null) _refreshDashboard();
+  }
+
+  void _openCalendar() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CalendarScreen(
+          _dashboardController.service,
+          openEvent: _openEventDetails,
         ),
       ),
     );
@@ -145,7 +166,6 @@ class _ApplicationShellScreenState extends State<ApplicationShellScreen> {
     if (!_owner) return;
     if (action == DashboardAction.newEvent) {
       await _openCreateEvent();
-      _refreshDashboard();
       return;
     }
     final id = await Navigator.of(context).push<int>(
@@ -184,36 +204,34 @@ class _ApplicationShellScreenState extends State<ApplicationShellScreen> {
     int eventId, {
     bool startOnWorkers = false,
   }) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (context) => EventWorkspaceScreen(
-          startOnWorkers: startOnWorkers,
-          controller: _eventController,
-          eventId: eventId,
-          canEdit: widget.authenticationController.state.user?.isOwner ?? false,
-          incomeController: IncomeController(
-            eventId: eventId,
-            service: IncomeService(widget.apiClient),
-          ),
-          expenseController: ExpenseController(
-            eventId: eventId,
-            service: ExpenseService(widget.apiClient, owner: _owner),
-          ),
-          profitabilityController: ProfitabilityController(
-            eventId: eventId,
-            service: ProfitabilityService(widget.apiClient),
-          ),
-          eventWorkerController: EventWorkerController(
-            onAssignmentsChanged: _currentTab != ApplicationTab.workers
-                ? _workforce.invalidateDirectory
-                : null,
-            eventId: eventId,
-            service: _workers,
-            recovery: _recovery,
-          ),
-        ),
+    final workspace = EventWorkspaceScreen(
+      startOnWorkers: startOnWorkers,
+      controller: _eventController,
+      eventId: eventId,
+      canEdit: widget.authenticationController.state.user?.isOwner ?? false,
+      incomeController: IncomeController(
+        eventId: eventId,
+        service: IncomeService(widget.apiClient),
+      ),
+      expenseController: ExpenseController(
+        eventId: eventId,
+        service: ExpenseService(widget.apiClient, owner: _owner),
+      ),
+      profitabilityController: ProfitabilityController(
+        eventId: eventId,
+        service: ProfitabilityService(widget.apiClient),
+      ),
+      eventWorkerController: EventWorkerController(
+        onAssignmentsChanged: _currentTab != ApplicationTab.workers
+            ? _workforce.invalidateDirectory
+            : null,
+        eventId: eventId,
+        service: _workers,
+        recovery: _recovery,
       ),
     );
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => workspace));
     _refreshDashboard();
   }
 
@@ -228,6 +246,8 @@ class _ApplicationShellScreenState extends State<ApplicationShellScreen> {
         );
       case ApplicationTab.events:
         return EventListScreen(
+          canEdit: _owner,
+          onCalendar: _openCalendar,
           controller: _eventController,
           onCreateEvent:
               widget.authenticationController.state.user?.isOwner == true

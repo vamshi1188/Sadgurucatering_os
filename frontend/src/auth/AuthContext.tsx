@@ -1,66 +1,64 @@
-import {
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
-import {
-  getSession,
-  login as loginRequest,
-  logout as logoutRequest,
-} from "../api/auth";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import * as auth from "../api/auth";
 import { AuthContext, type AuthContextValue } from "./auth-context";
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [authenticated, setAuthenticated] = useState(false);
-  const [loading, setLoading] = useState(true);
+const signedOut = {
+  authenticated: false,
+  canEdit: false,
+  mustChangePassword: false,
+};
 
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [identity, setIdentity] = useState(signedOut);
+  const [loading, setLoading] = useState(true);
+  const client = useQueryClient();
   useEffect(() => {
     let mounted = true;
-
-    getSession()
+    function expired() {
+      client.clear();
+      setIdentity(signedOut);
+    }
+    window.addEventListener("sadguru:expired", expired);
+    auth
+      .getSession()
       .then((result) => {
-        if (mounted) {
-          setAuthenticated(result.authenticated);
-        }
+        if (mounted) setIdentity(result);
       })
       .catch(() => {
-        if (mounted) {
-          setAuthenticated(false);
-        }
+        if (mounted) setIdentity(signedOut);
       })
       .finally(() => {
-        if (mounted) {
-          setLoading(false);
-        }
+        if (mounted) setLoading(false);
       });
-
     return () => {
       mounted = false;
+      window.removeEventListener("sadguru:expired", expired);
     };
-  }, []);
+  }, [client]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
-      authenticated,
+      ...identity,
       loading,
-
-      async login(password: string) {
-        await loginRequest(password);
-        setAuthenticated(true);
+      async login(username, password) {
+        const next = await auth.login(username, password);
+        client.clear();
+        setIdentity(next);
       },
-
+      async changePassword(current, replacement) {
+        setIdentity(await auth.changePassword(current, replacement));
+      },
       async logout() {
-        await logoutRequest();
-        setAuthenticated(false);
+        try {
+          await auth.logout();
+        } finally {
+          client.clear();
+          setIdentity(signedOut);
+        }
       },
     }),
-    [authenticated, loading],
+    [identity, loading, client],
   );
-
-  return (
-    <AuthContext.Provider value={value}>
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
